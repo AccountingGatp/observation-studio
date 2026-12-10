@@ -36,6 +36,7 @@ export default async function handler(req, res) {
         messages,
         temperature: typeof body.temperature === 'number' ? body.temperature : 0.3,
         response_format: { type: 'json_object' },
+        max_tokens: 3000, // caps the cost of any single call
       }),
     });
     const data = await r.json();

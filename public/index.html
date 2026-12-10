@@ -178,7 +178,7 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
   <div class="tabs" role="tablist">
     <button data-tab="ov" class="on">Overview</button>
     <button data-tab="ob">Observations <span id="obCount"></span></button>
-    <button data-tab="sm">Summary &amp; requests</button>
+    <button data-tab="sm">Documents requested</button>
   </div>
 
   <div class="pane" id="ov">
@@ -225,10 +225,8 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
     <div id="obList"></div>
   </div>
   <div class="pane hidden" id="sm">
-    <div class="sm">
-      <div><label for="exec">Executive summary (editable)</label><textarea id="exec"></textarea></div>
-      <div><label for="reqs">Documents &amp; clarifications needed, one per line (editable)</label><textarea id="reqs"></textarea></div>
-    </div>
+    <label for="reqs">Summary of documents &amp; access requested: one per line, as <b>Document | Period</b> (editable)</label>
+    <textarea id="reqs" style="min-height:340px"></textarea>
   </div>
 </section>
 </main>
@@ -262,6 +260,11 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
     if (m) { let y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[1] - 1, +m[2]); }
     m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
     if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+    const MI = n => ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(n.slice(0, 3).toLowerCase());
+    m = t.match(/^(\d{1,2})[\s\-]([A-Za-z]{3,9})[\s\-,]+(\d{2,4})$/); // 05 Jan 2026, 5-Jan-26
+    if (m && MI(m[2]) >= 0) { let y = +m[3]; if (y < 100) y += 2000; return new Date(y, MI(m[2]), +m[1]); }
+    m = t.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})$/); // Jan 5, 2026
+    if (m && MI(m[1]) >= 0) return new Date(+m[3], MI(m[1]), +m[2]);
     return null;
   }
   function toNum(v) {
@@ -316,7 +319,7 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
       const low = (rows[i] || []).map(c => s(c).toLowerCase());
       if (low.some(c => /date/.test(c)) && low.some(c => /^amount$|^debit|^credit|^amount/.test(c))) { hi = i; break; }
     }
-    if (hi < 0) throw new Error('Could not find the header row (expected columns such as "Date" and "Amount"). Please upload a General Ledger export.');
+    if (hi < 0) throw new Error('This file does not look like a General Ledger (one row per transaction with Date and Amount, or Debit/Credit, columns). Summary reports such as Profit & Loss, Balance Sheet or Trial Balance cannot be reviewed. Please export the General Ledger, or Transaction Detail by Account.');
     const H = rows[hi].map(c => s(c).toLowerCase());
     const col = (...res) => { for (const re of res) { const i = H.findIndex(h => re.test(h)); if (i >= 0) return i; } return -1; };
     const C = {
@@ -333,7 +336,10 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
       balance: col(/balance/),
     };
     const meta = { company: s(rows[0] && rows[0].find(c => s(c))), title: '', period: '' };
-    for (let i = 1; i < hi; i++) { const t = s((rows[i] || []).find(c => s(c))); if (!t) continue; if (!meta.title) meta.title = t; else if (!meta.period) meta.period = t; }
+    const top = []; for (let i = 0; i < hi; i++) { const t = s((rows[i] || []).find(c => s(c))); if (t) top.push(t); }
+    const isTitle = t => /general ledger|transaction detail|ledger report|account transactions/i.test(t), isPeriod = t => /\d{4}|period|as of|through|to /i.test(t);
+    meta.company = top.find(t => !isTitle(t) && !isPeriod(t)) || top[0] || '';
+    meta.title = top.find(isTitle) || ''; meta.period = top.find(t => isPeriod(t) && t !== meta.company) || '';
     const accounts = new Map();
     const getAcc = name => {
       if (!accounts.has(name)) accounts.set(name, { name, opening: 0, hasOpening: false, txns: [] });
@@ -348,30 +354,35 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
       const d = toDate(r[C.date]);
       const acctCell = C.acct >= 0 ? s(r[C.acct]) : '';
       if (!d) {
-        if (/beginning balance|opening balance/i.test(acctCell) || /beginning balance/i.test(lead) || r.some(c => /^beginning balance$/i.test(s(c)))) {
+        if (/beginning balance|opening balance/i.test(acctCell) || /beginning balance|opening balance/i.test(lead) || r.some(c => /^(beginning|opening) balance$/i.test(s(c)))) {
           const b = toNum(r[C.balance]);
           if (section && !isNaN(b)) { const a = getAcc(section); a.opening = b; a.hasOpening = true; }
           continue;
         }
         if (lead && !/^total/i.test(lead)) { section = lead; continue; }
-        if (!lead && acctCell && !/^total/i.test(acctCell) && C.acct > 0) { section = acctCell; }
+        if (!lead && acctCell && !/^total/i.test(acctCell) && C.acct > 0) { section = acctCell; continue; }
+        // A row with a single text cell and no numbers is an account heading (Xero, Sage, Zoho and similar layouts)
+        const filled = r.filter(c => s(c) !== '');
+        if (filled.length === 1 && isNaN(toNum(filled[0])) && !/^total|^net movement|^closing balance/i.test(s(filled[0]))) section = s(filled[0]);
         continue;
       }
       let amt = C.amount >= 0 ? toNum(r[C.amount]) : NaN;
-      if (isNaN(amt) && (C.debit >= 0 || C.credit >= 0)) amt = (toNum(r[C.debit]) || 0) - (toNum(r[C.credit]) || 0);
+      let dc = false;
+      if (isNaN(amt) && (C.debit >= 0 || C.credit >= 0)) { amt = (toNum(r[C.debit]) || 0) - (toNum(r[C.credit]) || 0); dc = true; }
       if (isNaN(amt)) continue;
       const acct = (acctCell && !/^total/i.test(acctCell)) ? acctCell : section;
       if (!acct) continue;
-      const t = { row: i + 1, acct, date: d, m: mkey(d), type: s(r[C.type]), num: s(r[C.num]), name: s(r[C.name]), memo: s(r[C.memo]), split: s(r[C.split]), amount: r2(amt) };
+      const t = { row: i + 1, acct, date: d, m: mkey(d), type: s(r[C.type]), num: s(r[C.num]), name: s(r[C.name]), memo: s(r[C.memo]), split: s(r[C.split]), amount: r2(amt), dc };
       txns.push(t); getAcc(acct).txns.push(t);
     }
-    if (!txns.length) throw new Error('No transactions were found below the header row.');
+    if (!txns.length) throw new Error('No transactions with a readable date and amount were found. Please export the General Ledger with one row per transaction.');
     for (const a of accounts.values()) {
       a.cls = classify(a.name);
       const types = new Set(a.txns.map(t => t.type));
       const n = a.name.toLowerCase();
       a.isCard = a.cls === 'Liability' && (types.has('Credit Card Credit') || types.has('Credit Card Expense') || (/credit card|visa|amex|american express|mastercard|card\b|divvy|brex|ramp|capital one|chase ink/.test(n) && !/gift|payable|liabilit/.test(n)) || a.txns.some(t => t.type === 'Credit Card Payment' && t.amount < 0 === false && /card/i.test(t.type)));
       a.isBank = a.cls === 'Asset' && (/checking|savings|bank|operating|cash|sweep|money market|petty/.test(n) || (/^10\d\d/.test(a.name) && !/undeposited/.test(n))) && !/undeposited|clearing|receivable/.test(n);
+      if (a.cls === 'Income' || a.cls === 'Liability' || a.cls === 'Equity') for (const t of a.txns) if (t.dc) t.amount = -t.amount; // debit/credit layouts: show credit-normal accounts as positive
       a.area = area(a);
       a.txns.sort((x, y) => x.date - y.date || x.row - y.row);
     }
@@ -419,7 +430,16 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
     const banks = accs.filter(a => a.isBank || a.isCard || /undeposited/i.test(a.name));
 
     const obs = [];
-    const add = o => { o.id = 'o' + (obs.length + 1); o.include = true; obs.push(o); };
+    const add = o => { o.id = 'o' + (obs.length + 1); o.include = true; if (!o.reqs) o.reqs = []; obs.push(o); };
+    const MS = k => MON[+k.slice(5) - 1];
+    const range = ms => { ms = [...new Set(ms)].sort(); if (!ms.length) return ''; const a = ms[0], b = ms[ms.length - 1]; if (a === b) return mlabel(a); return a.slice(0, 4) === b.slice(0, 4) ? `${MS(a)} – ${MS(b)} ${b.slice(0, 4)}` : `${mlabel(a)} – ${mlabel(b)}`; };
+    const prevM = k => { let y = +k.slice(0, 4), m = +k.slice(5) - 1; if (m < 1) { m = 12; y--; } return y + '-' + String(m).padStart(2, '0'); };
+    const PER = range([from, to]);
+    const endDate = k => { const y = +k.slice(0, 4), m = +k.slice(5); return `${MON[m - 1]} ${new Date(y, m, 0).getDate()}, ${y}`; };
+    const FULLM = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const endDateF = k => { const y = +k.slice(0, 4), m = +k.slice(5); return `${FULLM[m - 1]} ${new Date(y, m, 0).getDate()}, ${y}`; };
+    const short = n => n.replace(/^\d+\s+/, '');
+    const firm = opts.firmEmail || 'accounting@gatpsolutions.com';
     const accRef = a => a.name;
 
     // 1. Negative bank balances
@@ -427,19 +447,19 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
       const neg = months.filter(m => a.monthEnd[m] < 0);
       if (!neg.length) continue;
       const last = a.pTx.filter(t => neg.includes(t.m)).slice(-8);
-      add({ area: 'Bank & Credit Card', account: accRef(a), severity: 'High', check: 'Negative bank balance',
+      add({ area: 'Bank & Credit Card', account: accRef(a), severity: 'High', check: 'Negative bank balance', hl: months.map((m, i) => a.monthEnd[m] < 0 ? i : -1).filter(i => i >= 0), reqs: [{ doc: `${short(a.name)} statements – or view-only access`, period: range(neg) }, { doc: 'Bank / card reconciliation reports completed so far', period: 'Up to ' + mlabel(prevM(neg[0])) }],
         title: `${a.name} shows a negative balance`,
-        description: `The books show a negative month-end balance for ${a.name} in ${neg.map(mlabel).join(', ')} (${fmt(a.monthEnd[neg[neg.length - 1]])} as of ${mlabel(neg[neg.length - 1])}). A business bank account would not normally carry a negative balance, which suggests that some deposits or transfers may not yet be recorded, or that some payments are recorded twice.`,
+        description: `QuickBooks shows a negative balance of ${fmt(a.monthEnd[neg[neg.length - 1]])} as of ${endDateF(neg[neg.length - 1])}${neg.length > 1 ? ` (negative at the end of ${neg.map(mlabel).join(', ')})` : ''}. A business bank account would not normally carry a negative balance, so this indicates that some deposits or transfers are not yet recorded, or that some payments are recorded twice.`,
         impact: 'Cash may be understated, and related income, transfers or liabilities may be incomplete.',
         recommendation: 'Reconcile the account to the bank statements for these months and record any missing deposits or transfers.',
-        request: `Kindly share the bank statements for ${neg.map(mlabel).join(', ')} and the latest reconciliation report. Alternatively, view-only access to the account would also help.`,
+        request: `Kindly share the bank statements for ${neg.map(mlabel).join(', ')} and the latest reconciliation report. Alternatively, you can provide view-only access to the bank (${firm}).`,
         evidence: { columns: ['Month end', 'Balance per books'], rows: months.map(m => [mlabel(m), fmt(a.monthEnd[m])]) }, evidence2: { columns: EVCOLS, rows: last.map(ev), caption: 'Recent transactions in negative months' } });
     }
     // 2. Missing opening balance on bank / card
     for (const a of accs.filter(a => (a.isBank || a.isCard) && !a.hasOpening && a.txns.length)) {
-      add({ area: 'Bank & Credit Card', account: accRef(a), severity: 'Low', check: 'No opening balance',
+      add({ area: 'Bank & Credit Card', account: accRef(a), severity: 'Low', check: 'No opening balance', reqs: [{ doc: `${short(a.name)} statement – or view-only access`, period: mlabel(prevM(from)) }],
         title: `${a.name} has no opening balance`,
-        description: `${a.name} has no beginning balance at the start of the period. We would like to confirm that nothing was outstanding on this account at the end of the prior period.`,
+        description: `The balance is ${fmt(a.endBal)} as of ${endDateF(to)}. The account has no opening balance on ${endDateF(prevM(from)).replace(/\w+ \d+, (\d+)/, (m, y) => 'January 1, ' + (+y + 1))}, so we would like to confirm that nothing was outstanding on it as of ${endDateF(prevM(from))}.`,
         impact: 'If a balance was outstanding, the account balance and the related expenses could be misstated.',
         recommendation: 'Confirm the prior period closing balance against the statement and record an opening balance if required.',
         request: `Please share the statement for the month before ${mlabel(from)} for ${a.name}.`,
@@ -448,9 +468,9 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
     // 3. Suspense / uncategorized
     for (const a of accs.filter(a => /uncategori|ask my accountant|suspense|opening balance equity|reconciliation discrepanc/i.test(a.name))) {
       if (!a.pTx.length && Math.abs(a.endBal || 0) < 0.01) continue;
-      add({ area: 'Suspense & Uncategorized', account: accRef(a), severity: Math.abs(a.endBal) > 1000 || a.pTx.length > 10 ? 'High' : 'Medium', check: 'Suspense account',
+      add({ area: 'Suspense & Uncategorized', account: accRef(a), severity: Math.abs(a.endBal) > 1000 || a.pTx.length > 10 ? 'High' : 'Medium', check: 'Suspense account', reqs: [{ doc: `Details / support for items in ${short(a.name)}`, period: PER }],
         title: `${a.name} has a balance of ${fmt(a.endBal)}`,
-        description: `${a.pTx.length} transactions were posted to ${a.name} during the period and the balance is ${fmt(a.endBal)} as of ${mlabel(to)}. Items in this account still need to be reviewed and moved to the correct accounts.`,
+        description: `${a.pTx.length} transactions are posted to this account during the period and the balance is ${fmt(a.endBal)} as of ${endDateF(to)}. These items still need to be reviewed and moved to the correct accounts.`,
         impact: 'Income, expenses or balance sheet accounts may be misstated until these items are classified.',
         recommendation: 'Review each item, confirm its nature with supporting documents and reclassify it to the correct account.',
         request: 'Kindly help us understand the nature of the listed transactions so that we can classify them correctly.',
@@ -462,9 +482,9 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
       const med = median(vals.slice(0, -1));
       const end = Math.abs(a.endBal);
       if (end < 100 || end < med * 2) continue;
-      add({ area: 'Bank & Credit Card', account: accRef(a), severity: 'Medium', check: 'Clearing balance',
+      add({ area: 'Bank & Credit Card', account: accRef(a), severity: 'Medium', check: 'Clearing balance', reqs: [{ doc: `Deposit details / bank statements to clear ${short(a.name)}`, period: range(months.slice(-2)) }],
         title: `${a.name} balance has increased to ${fmt(a.endBal)}`,
-        description: `The month-end balance of ${a.name} is normally around ${fmt(med)}, but it is ${fmt(a.endBal)} as of ${mlabel(to)}. This usually means that receipts have not yet been matched to the related bank deposits.`,
+        description: `The balance is normally around ${fmt(med)} at month-end, but it is ${fmt(a.endBal)} as of ${endDateF(to)}. This usually means that receipts collected have not yet been matched to the related bank deposits. Once the deposit details are received, we will record the deposits and clear this balance.`,
         impact: 'Cash in bank may be understated and the clearing account overstated.',
         recommendation: 'Match the open items to bank deposits and clear the balance.',
         request: 'Please share the deposit details or bank statements for the recent months so we can match these receipts.',
@@ -488,7 +508,7 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
       if (cv > 0.6 && v.months.size < months.length * 0.8) continue;
       recurRows.push([v.name, [...v.accts].join(', '), fmt(median(v.amts)), v.months.size + ' of ' + months.length, missing.map(mlabel).join(', ')]);
     }
-    if (recurRows.length) add({ area: 'Accounts Payable & Expenses', account: 'Multiple expense accounts', severity: recurRows.length > 5 ? 'High' : 'Medium', check: 'Missing recurring bills',
+    if (recurRows.length) add({ area: 'Accounts Payable & Expenses', account: 'Multiple expense accounts', severity: recurRows.length > 5 ? 'High' : 'Medium', check: 'Missing recurring bills', reqs: [{ doc: 'Missing recurring bills / statements (insurance, utilities, subscriptions etc. as listed)', period: PER }],
       title: `${recurRows.length} recurring vendors have months with no bill recorded`,
       description: 'Comparing recurring vendors month by month, the following vendors are recorded in most months but have no transaction in some months of the period.',
       impact: 'Expenses may be understated for the missing months, and accounts payable may be incomplete.',
@@ -508,7 +528,7 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
         }
       }
     }
-    if (dupRows.length) add({ area: 'Data Quality', account: 'Multiple accounts', severity: dupRows.length > 20 ? 'High' : 'Medium', check: 'Possible duplicates',
+    if (dupRows.length) add({ area: 'Data Quality', account: 'Multiple accounts', severity: dupRows.length > 20 ? 'High' : 'Medium', check: 'Possible duplicates', reqs: [{ doc: 'Confirmation of possible duplicate transactions', period: PER }],
       title: `${dupRows.length / 2} possible duplicate transaction pairs`,
       description: 'The following pairs have the same account, payee, type and amount within five days of each other. Some may be genuine (for example, two separate purchases), but they are worth confirming.',
       impact: 'If duplicated, expenses or income and the related bank or card balances would be overstated.',
@@ -531,9 +551,9 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
     for (const a of income) {
       const rr = a.pTx.filter(t => Math.abs(t.amount) >= 1000 && Math.abs(t.amount) % 250 === 0);
       if (!rr.length) continue;
-      add({ area: 'Revenue & Sales Tax', account: accRef(a), severity: 'Medium', check: 'Round income amounts',
+      add({ area: 'Revenue & Sales Tax', account: accRef(a), severity: 'Medium', check: 'Round income amounts', hl: 'all', reqs: [{ doc: 'Month-end sales summary reports (or sales system access)', period: range(rr.map(t => t.m)) }],
         title: `Round-figure entries in ${a.name}`,
-        description: `${rr.length} income entries in ${a.name} are recorded as round figures, while other entries carry exact amounts. Round figures often indicate estimates or placeholders.`,
+        description: `${rr.map(t => `${MON[t.date.getMonth()]} ${t.date.getFullYear()}`).filter((v, i, x) => x.indexOf(v) === i).join(', ')} ${rr.length > 1 ? 'are' : 'is'} recorded as a round figure (${rr.map(t => fmt(t.amount)).join(', ')}), while other months carry exact amounts. Round figures often indicate estimates or placeholders.`,
         impact: 'Income for these months may differ from actual sales.',
         recommendation: 'Replace estimated amounts with actual figures from the sales system reports.',
         request: `Please share the sales summary reports for ${[...new Set(rr.map(t => mlabel(t.m)))].join(', ')}.`,
@@ -545,7 +565,7 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
       if (!rr.length) continue;
       add({ area: 'Revenue & Sales Tax', account: accRef(a), severity: 'Low', check: 'Unusual postings to income',
         title: `Purchase-type transactions posted to ${a.name}`,
-        description: `${rr.length} vendor or purchase transactions (bills, vendor credits, expenses) are posted to the income account ${a.name}. These usually belong to an expense or liability account.`,
+        description: `${rr.length} vendor or purchase transactions (bills, vendor credits, expenses) totalling ${fmt(rr.reduce((x, t) => x + t.amount, 0))} are posted to this income account. These usually belong to an expense or liability account.`,
         impact: `Income is ${rr.reduce((x, t) => x + t.amount, 0) >= 0 ? 'overstated' : 'understated'} by ${fmt(Math.abs(rr.reduce((x, t) => x + t.amount, 0)))}.`,
         recommendation: 'Reclassify these entries to the correct expense or liability account.',
         request: '', evidence: { columns: EVCOLS, rows: rr.map(ev) } });
@@ -555,7 +575,7 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
       const cr = a.pTx.filter(t => t.amount < 0).sort((x, y) => x.amount - y.amount).slice(0, 10);
       add({ area: a.area, account: accRef(a), severity: 'Medium', check: 'Negative expense',
         title: `${a.name} shows a negative total of ${fmt(a.pTotal)}`,
-        description: `${a.name} has a credit (negative) total for the period, mainly due to the refunds or credits listed below. An expense account would normally carry a positive balance.`,
+        description: `The account shows a negative total of ${fmt(a.pTotal)} for the period, mainly because of the refunds or credits listed below. An expense account would normally carry a positive balance; a prior-year refund is usually recorded separately so that the current-year expense is not understated.`,
         impact: 'Expenses for this category are understated; the credit may relate to a prior year or belong to another account.',
         recommendation: 'Review the credits and reclassify any prior-year refunds or misposted items.',
         request: '', evidence: { columns: EVCOLS, rows: cr.map(ev) } });
@@ -564,9 +584,9 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
     for (const a of accs.filter(a => a.cls === 'Liability' && !a.isCard)) {
       const neg = months.filter(m => a.monthEnd[m] < -1);
       if (!neg.length) continue;
-      add({ area: a.area, account: accRef(a), severity: Math.abs(a.monthEnd[neg[neg.length - 1]]) > 5000 ? 'High' : 'Medium', check: 'Negative liability',
+      add({ area: a.area, account: accRef(a), severity: Math.abs(a.monthEnd[neg[neg.length - 1]]) > 5000 ? 'High' : 'Medium', check: 'Negative liability', hl: months.map((m, i) => a.monthEnd[m] < -1 ? i : -1).filter(i => i >= 0), reqs: [{ doc: `Supporting reports for ${short(a.name)} (e.g. payroll, sales tax or lender statements)`, period: range(neg) }],
         title: `${a.name} goes negative`,
-        description: `${a.name} shows a debit (negative) balance at the end of ${neg.map(mlabel).join(', ')}. A liability account would normally carry a credit balance, so some accruals may be missing or some payments may be posted here in error.`,
+        description: `The account goes negative at the end of ${neg.map(mlabel).join(', ')} (${neg.map(m => fmt(a.monthEnd[m])).join(', ')}). A liability account would normally carry a credit balance, so some accruals may be missing or some payments may be posted here in error. We suggest a short monthly tie-out of this account against the supporting reports.`,
         impact: 'Liabilities and the related expense or income may be misstated.',
         recommendation: 'Tie the account out to the supporting reports and correct the missing or misposted entries.',
         request: 'Please share the supporting reports (e.g., payroll, sales tax or lender statements) for these months.',
@@ -583,7 +603,7 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
       a.pTx.filter(t => Math.abs(t.amount) > mean + 3 * sd && Math.abs(t.amount) > med * 4 && Math.abs(t.amount) >= 1000)
         .forEach(t => bigRows.push([a.name, ...ev(t), fmt(med)]));
     }
-    if (bigRows.length) add({ area: 'Accounts Payable & Expenses', account: 'Multiple expense accounts', severity: 'Medium', check: 'Unusual amounts',
+    if (bigRows.length) add({ area: 'Accounts Payable & Expenses', account: 'Multiple expense accounts', severity: 'Medium', check: 'Unusual amounts', reqs: [{ doc: 'Invoices for the unusually large expenses listed', period: PER }],
       title: `${bigRows.length} unusually large expense transactions`,
       description: 'The following transactions are much larger than the usual transaction size in their accounts. They may be correct (annual payments, one-off purchases), but they should be confirmed and, where relevant, spread over the correct periods or capitalized.',
       impact: 'Expenses in individual months may be overstated, or capital items may be expensed.',
@@ -609,7 +629,7 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
     const hasCOGS = accs.some(a => a.cls === 'COGS');
     const invAccs = accs.filter(a => /inventory/i.test(a.name) && a.hasOpening && !a.pTx.length && Math.abs(a.opening) > 0.01);
     const prodSales = income.filter(a => /product|retail|merchandise|goods/i.test(a.name));
-    if (invAccs.length || (!hasCOGS && prodSales.length)) add({ area: 'Inventory & Fixed Assets', account: invAccs.map(a => a.name).join(', ') || 'Inventory / COGS', severity: 'Medium', check: 'Inventory & COGS',
+    if (invAccs.length || (!hasCOGS && prodSales.length)) add({ area: 'Inventory & Fixed Assets', account: invAccs.map(a => a.name).join(', ') || 'Inventory / COGS', severity: 'Medium', check: 'Inventory & COGS', reqs: [{ doc: 'Inventory counts / valuation reports', period: `${endDate(prevM(from))} & ${endDate(to)}` }],
       title: 'Inventory has not been updated and cost of goods sold is not recorded',
       description: `${invAccs.length ? invAccs.map(a => `${a.name} (${fmt(a.opening)})`).join(' and ') + ' have not changed during the period. ' : ''}${!hasCOGS ? 'There is no Cost of Goods Sold account, ' : ''}${prodSales.length ? `while product sales of ${fmt(prodSales.reduce((x, a) => x + a.pTotal, 0))} are recorded.` : ''}`,
       impact: 'Gross margin cannot be measured, and inventory and expenses may be misstated.',
@@ -634,9 +654,9 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
       open.sort((x, y) => x.date - y.date);
       if (!open.length) continue;
       const tot = open.reduce((x, t) => x + t.amount, 0);
-      add({ area: isAR ? 'Accounts Receivable' : 'Accounts Payable & Expenses', account: accRef(a), severity: 'Low', check: isAR ? 'Open receivables' : 'Open payables',
+      add({ area: isAR ? 'Accounts Receivable' : 'Accounts Payable & Expenses', account: accRef(a), severity: 'Low', check: isAR ? 'Open receivables' : 'Open payables', reqs: [{ doc: `Status of open ${isAR ? 'invoices' : 'bills'} listed`, period: 'As of ' + endDate(to) }],
         title: `${open.length} open ${isAR ? 'invoices' : 'bills'} totalling ${fmt(tot)}`,
-        description: `The following ${isAR ? 'invoices' : 'bills'} in ${a.name} do not have a matching ${isAR ? 'receipt' : 'payment'} recorded as of ${mlabel(to)}. ${a.name} closes at ${fmt(a.endBal)}. Please confirm whether these are still outstanding.`,
+        description: `The following ${isAR ? 'invoices are' : 'bills are'} still open as of ${endDateF(to)}: ${open.slice(0, 6).map(t => `${t.name || 'no name'} ${MON[t.date.getMonth()]} (${fmt(t.amount)})`).join('; ')}${open.length > 6 ? `; and ${open.length - 6} more` : ''}. Please confirm whether these are still outstanding.`,
         impact: `${isAR ? 'Receivables' : 'Payables'} may be overstated if these were settled outside the books.`,
         recommendation: `Match the open items to ${isAR ? 'receipts' : 'payments'} and close or write off settled balances.`,
         request: `Please confirm the status of the open ${isAR ? 'invoices' : 'bills'} listed.`,
@@ -670,7 +690,7 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
     // 19. Possible personal expenses
     const pe = /netflix|spotify|hulu|disney|grocery|walmart|target|costco|sam'?s club|doordash|uber eats|grubhub|venmo|cash app|zelle|personal|apple\.com\/bill|amazon prime|gym|salon|jewel|liquor|wine/i;
     const pRows = all.filter(t => inP(t) && t.type !== 'Journal Entry' && !/wage|payroll|salar/i.test(t.acct) && expense.some(a => a.name === t.acct) && (pe.test(t.name) || pe.test(t.memo)));
-    if (pRows.length) add({ area: 'Accounts Payable & Expenses', account: 'Expense accounts', severity: 'Medium', check: 'Possible personal expenses',
+    if (pRows.length) add({ area: 'Accounts Payable & Expenses', account: 'Expense accounts', severity: 'Medium', check: 'Possible personal expenses', reqs: [{ doc: 'Business purpose of possible personal expenses', period: PER }],
       title: `${pRows.length} expenses that may be personal in nature`,
       description: 'The transactions below are with merchants commonly used for personal spending. Please confirm their business purpose.',
       impact: 'If personal, expenses are overstated and owner draws are understated.',
@@ -682,9 +702,22 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
       title: `${fut.length} future-dated transactions`, description: 'These transactions are dated after the date of this review. They may have been entered by mistake.',
       impact: 'Future periods will be misstated when they open.', recommendation: 'Confirm and correct the dates, or delete entries created in error.', request: '',
       evidence: { columns: ['Account', ...EVCOLS], rows: fut.slice(0, 20).map(t => [t.acct, ...ev(t)]) } });
+    // 22. 1099 contractors (individuals paid over the threshold)
+    const th = +to.slice(0, 4) >= 2026 ? 2000 : 600;
+    const biz = /\b(llc|inc|corp|co|company|ltd|lp|llp|pllc|pc|bank|services?|group|solutions|systems|insurance|associates|partners|enterprises|holdings|store|depot|amazon|google|intuit|\.com|usa|america|national|international|supply|utilities|electric|gas|water|city|county|state|department|dept|irs|treasury|university|school|church|hospital|clinic|cleaners|landscaping|plumbing|consulting|agency|media|marketing|studio|labs?|corporation|incorporated|wholesale|compensation|workers|domains|companies|prints?|printing|club|market|foods?|restaurant|hotel|salon|spa|fitness|club|cleaning|repair|maintenance|heating|cooling|roofing|construction|builders|motors|auto|technologies|tech|software|network|communications|telecom|wireless|properties|realty|management|financial|capital|trust|fund|foundation|institute|center|centre|express|logistics|freight|shipping)\b|&|\d/i;
+    const ind = {};
+    for (const a of expense) for (const t of a.pTx) if (t.name && t.amount > 0 && /repair|maint|contract|professional|consult|labor|labour|cleaning|janitor|legal|outside service|freelanc|commission|subcontract|install/i.test(a.name) && !biz.test(t.name) && t.name !== t.name.toUpperCase() && /^[A-Za-z.'\-]+(,)?\s+[A-Za-z.'\-]+(\s+[A-Za-z.'\-]+)?$/.test(t.name.trim()) && /^(Bill|Check|Expense|Bill Payment)/.test(t.type)) { (ind[t.name] = ind[t.name] || { tot: 0, rows: [], accts: new Set() }); ind[t.name].tot += t.amount; ind[t.name].rows.push(t); ind[t.name].accts.add(a.name); }
+    const c99 = Object.entries(ind).filter(([, v]) => v.tot >= th).sort((x, y) => y[1].tot - x[1].tot);
+    if (c99.length) add({ area: '1099 Compliance', account: 'Contractor payments', severity: 'Medium', check: 'Contractor payments',
+      title: `${c99.length} individual${c99.length > 1 ? 's' : ''} paid above the ${fmt(th)} Form 1099-NEC threshold`,
+      description: `${c99.map(([n, v]) => `${n} (${[...v.accts].map(short).join(', ')}) has been paid ${fmt(v.tot)}`).join('; ')} in ${to.slice(0, 4)}, which is above the ${fmt(th)} Form 1099-NEC threshold for ${to.slice(0, 4)}. Please make sure we have a W-9 on file so the 1099 can be filed in January ${+to.slice(0, 4) + 1}.`,
+      impact: 'Missing 1099 filings can lead to IRS penalties.', recommendation: 'Collect W-9 forms and track 1099 vendors in the books.',
+      request: `Kindly share the W-9 for ${c99.map(([n]) => n).join(', ')} (and any other individual contractor you pay).`,
+      reqs: [{ doc: `W-9 for ${c99.map(([n]) => n).join(', ')} and other individual contractors`, period: to.slice(0, 4) }],
+      evidence: { columns: EVCOLS, rows: c99[0][1].rows.slice(0, 15).map(ev), title: `General Ledger – ${c99[0][0]} (${to.slice(0, 4)} total: ${fmt(c99[0][1].tot)})` } });
     // 21. Equity activity (info)
     for (const a of byCls('Equity').filter(a => a.pTx.length)) {
-      add({ area: 'Equity', account: accRef(a), severity: 'Low', check: 'Equity activity',
+      add({ area: 'Equity', account: accRef(a), severity: 'Low', check: 'Equity activity', reqs: [{ doc: `Nature of ${short(a.name).toLowerCase()} (contribution vs. loan)`, period: to.slice(0, 4) }],
         title: `${a.name}: ${fmt(Math.abs(a.pTotal))} recorded in the period`,
         description: `${a.pTx.length} entries totalling ${fmt(a.pTotal)} are recorded in ${a.name}. We would like to confirm these with the owners, and check that no business loans or personal items are mixed in.`,
         impact: 'Owner balances and the related assets or liabilities may be misstated if items are miscoded.',
@@ -693,7 +726,7 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
     }
 
     const sevRank = { High: 0, Medium: 1, Low: 2 };
-    const areaOrder = ['Bank & Credit Card', 'Suspense & Uncategorized', 'Revenue & Sales Tax', 'Accounts Receivable', 'Accounts Payable & Expenses', 'Payroll & Tips', 'Loans', 'Inventory & Fixed Assets', 'Equity', 'Other Balance Sheet', 'Data Quality'];
+    const areaOrder = ['Bank & Credit Card', 'Suspense & Uncategorized', 'Revenue & Sales Tax', 'Payroll & Tips', 'Accounts Receivable', 'Accounts Payable & Expenses', 'Loans', 'Inventory & Fixed Assets', 'Equity', 'Other Balance Sheet', '1099 Compliance', 'Data Quality'];
     obs.sort((x, y) => (areaOrder.indexOf(x.area) - areaOrder.indexOf(y.area)) || (sevRank[x.severity] - sevRank[y.severity]));
 
     return {
@@ -717,7 +750,7 @@ const FIRM = 'GATP Solutions';
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SS = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
 const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-const st = { pass: '', mode: LS.get('os_mode') === 'local' ? 'local' : 'ai', gl: null, R: null, quick: {}, filter: { sev: 'All', area: 'All', q: '' }, charts: {}, written: 'local', busy: false };
+const st = { cache: {}, fileKey: '', pass: '', mode: LS.get('os_mode') === 'local' ? 'local' : 'ai', gl: null, R: null, quick: {}, filter: { sev: 'All', area: 'All', q: '' }, charts: {}, written: 'local', busy: false };
 
 /* ---------- login ---------- */
 async function checkPass(pw) {
@@ -768,7 +801,7 @@ async function load(file) {
     let best = null;
     for (const n of wb.SheetNames) { const r = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: null }); if (!best || r.length > best.length) best = r; }
     setSteps(S, 1); await wait(250);
-    st.gl = E.parse(best);
+    st.gl = E.parse(best); st.fileKey = file.name + file.size + file.lastModified;
     if (!$('client').value.trim()) $('client').value = st.gl.meta.company || '';
     const ms = [...new Set(st.gl.txns.map(t => t.m))].sort();
     const all = E.monthsBetween(ms[0], ms[ms.length - 1]);
@@ -790,14 +823,17 @@ async function generate(S) {
   if (st.busy) return; st.busy = true;
   const fromUpload = !!S; S = S || STEPS();
   st.R = E.analyze(st.gl, { from: $('from').value, to: $('to').value });
-  st.R.observations.forEach(o => o.short = (o.recommendation || '').split(/(?<=\.)\s/)[0]);
-  st.quick = localQuick(st.R); $('exec').value = localExec(st.R); $('reqs').value = compileReqs();
+  prepare(st.R);
+  st.quick = localQuick(st.R); $('reqs').value = compileReqs();
   st.written = 'local'; $('banner').classList.add('hidden');
+  const cacheKey = st.fileKey + '|' + st.R.from + '|' + st.R.to;
   const showBusy = !fromUpload; // dashboard visible: show progress in the banner
   if (st.mode === 'ai') {
     if (fromUpload) setSteps(S, 3);
     else { $('banner').classList.remove('hidden'); $('banner').textContent = 'ChatGPT is rewriting the report for the new period…'; }
-    try { await aiWrite(n => { if (fromUpload) $('steps').lastElementChild.previousElementSibling.textContent = `ChatGPT is writing the report (${n})`; else $('banner').textContent = `ChatGPT is rewriting the report… ${n}`; }); st.written = 'ai'; if (showBusy) $('banner').classList.add('hidden'); }
+    const hit = st.cache[cacheKey];
+    if (hit) { applyAI(hit); st.written = 'ai'; }
+    else try { st.cache[cacheKey] = await aiWrite(n => { if (fromUpload) $('steps').lastElementChild.previousElementSibling.textContent = `ChatGPT is writing the report (${n})`; else $('banner').textContent = `ChatGPT is rewriting the report… ${n}`; }); applyAI(st.cache[cacheKey]); st.written = 'ai'; if (showBusy) $('banner').classList.add('hidden'); }
     catch (e) { console.error(e); $('banner').classList.remove('hidden'); $('banner').textContent = `ChatGPT could not be reached (${e.message}). The report below uses the local text instead; switch modes to try again.`; }
   } else if (fromUpload) { setSteps(S, 3); await wait(300); }
   if (fromUpload) { setSteps(S, 4); await wait(250); }
@@ -806,22 +842,36 @@ async function generate(S) {
 }
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const strip = n => n.replace(/^\d+\s/, '');
+const FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const fullM = k => FULL[+k.slice(5) - 1] + ' ' + k.slice(0, 4);
+const shortPer = R => { const a = E.mlabel(R.from), b = E.mlabel(R.to); return R.from.slice(0, 4) === R.to.slice(0, 4) ? `${a.slice(0, 3)}–${b}` : `${a} – ${b}`; };
+const DOC_AREAS = ['Bank & Credit card', 'Uncategorized & suspense accounts', 'Revenue', 'Tips Payable & Payroll', 'Accounts Receivable', 'Accounts Payable & expenses', 'Loans', 'Inventory, Fixed assets & Equity', 'Other balance sheet accounts', '1099 Compliance', 'Other observations', 'Vendor List'];
+const AREA_MAP = { 'Bank & Credit Card': 'Bank & Credit card', 'Suspense & Uncategorized': 'Uncategorized & suspense accounts', 'Revenue & Sales Tax': 'Revenue', 'Payroll & Tips': 'Tips Payable & Payroll', 'Accounts Receivable': 'Accounts Receivable', 'Accounts Payable & Expenses': 'Accounts Payable & expenses', 'Loans': 'Loans', 'Inventory & Fixed Assets': 'Inventory, Fixed assets & Equity', 'Equity': 'Inventory, Fixed assets & Equity', 'Other Balance Sheet': 'Other balance sheet accounts', '1099 Compliance': '1099 Compliance' };
+const LABELS = { 'Missing recurring bills': 'Missing recurring bills', 'Open payables': 'Open bills', 'Possible duplicates': 'Possible duplicate transactions', 'Inconsistent naming': 'Duplicate vendor names', 'Vendor mapping': 'Vendors used with more than one account', 'Missing payee': 'Transactions without payees', 'Voided entries': 'Voided entries', 'Unusual amounts': 'Unusually large expenses', 'Monthly gaps': 'Months with no activity', 'Possible personal expenses': 'Possible personal expenses', 'Contractor payments': 'Contractor payments', 'Inventory & COGS': 'Inventory & Cost of goods sold', 'Future-dated': 'Future-dated transactions' };
+function prepare(R) {
+  for (const o of R.observations) {
+    o.area = o.area === 'Data Quality' ? (/naming|mapping|payee/i.test(o.check) ? 'Vendor List' : 'Other observations') : (AREA_MAP[o.area] || o.area);
+    o.label = /^\d{3,}/.test(o.account) && !LABELS[o.check] ? '#' + o.account : (LABELS[o.check] || o.check);
+  }
+  R.observations.sort((x, y) => DOC_AREAS.indexOf(x.area) - DOC_AREAS.indexOf(y.area));
+  R.areaOrder = DOC_AREAS;
+}
 function localQuick(R) {
   const f = R.monthly[0], l = R.monthly[R.monthly.length - 1];
   const ch = f.income ? Math.round((l.income - f.income) / Math.abs(f.income) * 100) : 0;
   const t2 = R.topExp.slice(0, 2), neg = R.banks.filter(b => !b.isCard && b.end < 0), cards = R.banks.filter(b => b.isCard);
+  const und = R.banks.find(b => /undeposited/i.test(b.name));
   return {
-    sales: `Total income for ${period(R)} is ${E.fmt(R.totIncome)} and total expenses are ${E.fmt(R.totExpense)}, a net ${R.net < 0 ? 'loss' : 'profit'} of ${E.fmt(Math.abs(R.net))} as per the current books. Monthly income moved from ${E.fmt(f.income)} in ${f.label} to ${E.fmt(l.income)} in ${l.label} (about ${Math.abs(ch)}% ${ch < 0 ? 'lower' : 'higher'}).`,
-    top: t2.length ? `${t2.map(x => strip(x.name)).join(' and ')} together make up about ${pct(t2.reduce((a, x) => a + x.total, 0), R.totExpense)}% of total expenses.` : 'No expenses recorded in this period.',
-    bank: R.banks.length ? (neg.length ? `${neg.map(b => strip(b.name)).join(' and ')} ${neg.length > 1 ? 'show negative balances' : 'shows a negative balance'} as of ${E.mlabel(R.to)}.` : 'No bank account shows a negative month-end balance.') + (cards.length ? ` Card balance${cards.length > 1 ? 's' : ''} as of ${E.mlabel(R.to)}: ${cards.map(b => strip(b.name) + ' ' + E.fmt(b.end)).join(', ')}.` : '') : 'No bank or credit card accounts were identified.'
+    sales: `Total income for ${shortPer(R)} is ${E.fmt(R.totIncome)} and total expenses are ${E.fmt(R.totExpense)}, i.e. a net ${R.net < 0 ? 'loss' : 'profit'} of ${E.fmt(Math.abs(R.net))} as per the current books. Income has moved from ${E.fmt(Math.round(f.income)).replace('.00', '')} in ${FULL[+R.from.slice(5) - 1]} to ${E.fmt(Math.round(l.income)).replace('.00', '')} in ${FULL[+R.to.slice(5) - 1]} (approx. ${Math.abs(ch)}% ${ch < 0 ? 'lower' : 'higher'}). Some of this may change once the observations below are addressed.`,
+    top: t2.length ? `${t2.map(x => strip(x.name)).join(' and ')} together make up about ${pct(t2.reduce((a, x) => a + x.total, 0), R.totExpense)}% of total expenses.` : 'No expenses are recorded in this period.',
+    bank: R.banks.length ? (neg.length ? `${neg.length > 1 ? (neg.length === 2 ? 'Both bank accounts turn' : 'Several bank accounts turn') : strip(neg[0].name) + ' turns'} negative in ${FULL[+R.to.slice(5) - 1]}` : 'No bank account shows a negative month-end balance') + (und && Math.abs(und.end) > 2 * Math.abs(und.series[Math.max(0, und.series.length - 3)] || 0) && Math.abs(und.end) > 500 ? ` and Undeposited Funds increases sharply to ${E.fmt(und.end)}.` : '.') + (cards.length ? ` ${cards.map(b => strip(b.name)).join(', ')} balance${cards.length > 1 ? 's are' : ' is'} ${cards.map(b => E.fmt(b.end)).join(', ')} as of ${E.mlabel(R.to)}.` : '') : 'No bank or credit card accounts were identified.'
   };
 }
-function localExec(R) {
-  const o = R.observations, c = s => o.filter(x => x.severity === s).length;
-  const hi = o.filter(x => x.severity === 'High').slice(0, 5).map(x => '• ' + x.title).join('\n');
-  return `We have reviewed the books of ${client()} for ${period(R)}, covering ${R.txCount.toLocaleString()} transactions across ${R.accounts.length} accounts. As per the current books, total income is ${E.fmt(R.totIncome)}, total expenses are ${E.fmt(R.totExpense)} and the net ${R.net < 0 ? 'loss' : 'profit'} is ${E.fmt(Math.abs(R.net))}.\n\nWe have noted ${o.length} observations: ${c('High')} high, ${c('Medium')} medium and ${c('Low')} low priority. The points that need attention first are:\n${hi || '• No high-priority items were noted.'}\n\nMost of these can be resolved with the statements and reports listed at the end of this report. Once we receive them, we will update the books and share revised financials.`;
+function compileReqs() {
+  const seen = new Set(), out = [];
+  for (const o of st.R.observations.filter(o => o.include)) for (const r of (o.reqs || [])) { if (seen.has(r.doc)) continue; seen.add(r.doc); out.push(r.doc + ' | ' + r.period); }
+  return out.join('\n');
 }
-function compileReqs() { return [...new Set(st.R.observations.filter(o => o.include && o.request).map(o => o.request))].join('\n'); }
 
 /* ---------- ChatGPT (through /api/chat; key stays on the server) ---------- */
 const RULES = `You are a senior bookkeeping reviewer at GATP Solutions writing an observation report for a NEW bookkeeping client.
@@ -837,23 +887,38 @@ async function aiWrite(progress) {
   const R = st.R, inc = R.observations.filter(o => o.include);
   const chunks = []; for (let i = 0; i < inc.length; i += 5) chunks.push(inc.slice(i, i + 5));
   let done = 0; progress(`0 of ${inc.length} observations`);
+  const result = { obs: {} };
+  const trim = r => r.map(v => String(v).length > 70 ? String(v).slice(0, 70) + '…' : v);
   const obsSys = RULES + `
-For each observation return: a clear title (max 12 words), severity (High, Medium or Low; change it only when the evidence clearly justifies it), description (2-4 sentences explaining what we noticed and why it matters), impact (1-2 sentences on the effect on the financials), recommendation (1-2 sentences, the next step), short (one action phrase, max 10 words), request (a polite request for documents or access, or "" if none).
-Return ONLY JSON: {"observations":[{"id":"o1","title":"","severity":"","description":"","impact":"","recommendation":"","short":"","request":""}]} with every id received, in the same order.`;
+Each observation is printed in the report as "N. <label> – <description>", followed by the GL evidence and then "Request: <request>".
+For each observation return:
+- title: a clear title, max 12 words (used on the dashboard only).
+- severity: High, Medium or Low; change it only when the evidence clearly justifies it.
+- description: ONE paragraph of 2-5 sentences that continues straight after the label (do not repeat the label or account name at the start). Say what we noticed with the exact figures, months and payees; what it means for the books; and, where helpful, a suggestion ("We suggest...", "Please confirm whether...").
+- impact and recommendation: one sentence each (used on the dashboard).
+- request: a polite request for documents or access starting "Kindly share..." or "Could you please share...", or "" if none is needed.
+Example description style: "QuickBooks shows a negative balance of -$10,526.60 as of October 31, 2026. A business checking account would not normally carry a negative balance, so this indicates that some deposits are not yet recorded. We also noticed that the monthly $25 service charge is not recorded for September and October."
+Return ONLY JSON: {"observations":[{"id":"o1","title":"","severity":"","description":"","impact":"","recommendation":"","request":""}]} with every id received, in the same order.`;
   await Promise.all(chunks.map(async ch => {
-    const out = await callAI(obsSys, { client: client(), period: period(R), observations: ch.map(o => ({ id: o.id, area: o.area, account: o.account, severity: o.severity, check: o.check, draft_title: o.title, draft_description: o.description, draft_impact: o.impact, draft_recommendation: o.recommendation, draft_request: o.request, evidence_columns: o.evidence.columns, evidence_rows: o.evidence.rows.slice(0, 8), evidence_total_rows: o.evidence.rows.length })) });
-    (out.observations || []).forEach(a => { const o = R.observations.find(x => x.id === a.id); if (!o) return; ['title', 'description', 'impact', 'recommendation', 'short', 'request'].forEach(k => { if (typeof a[k] === 'string') o[k] = a[k].trim(); }); if (/^(High|Medium|Low)$/.test(a.severity)) o.severity = a.severity; });
+    const out = await callAI(obsSys, { client: client(), period: period(R), observations: ch.map(o => ({ id: o.id, area: o.area, label: o.label, account: o.account, severity: o.severity, check: o.check, draft_title: o.title, draft_description: o.description, draft_impact: o.impact, draft_recommendation: o.recommendation, draft_request: o.request, evidence_columns: o.evidence.columns, evidence_rows: o.evidence.rows.slice(0, 6).map(trim), evidence_total_rows: o.evidence.rows.length })) });
+    (out.observations || []).forEach(a => { result.obs[a.id] = a; const o = R.observations.find(x => x.id === a.id); if (o && /^(High|Medium|Low)$/.test(a.severity)) o.severity = a.severity; });
     done += ch.length; progress(`${done} of ${inc.length} observations`);
   }));
-  progress('executive summary');
+  progress('chart notes and document list');
   const sum = await callAI(RULES + `
-Write: executive_summary (3 short paragraphs: what we reviewed and the headline numbers; the key findings in priority order; what happens next), quick_view.sales / quick_view.top / quick_view.bank (1-2 sentences each describing the charts), client_requests (a de-duplicated, numbered-ready list of documents or clarifications needed, each one sentence starting with "Kindly" or "Could you please").
-Return ONLY JSON: {"executive_summary":"","quick_view":{"sales":"","top":"","bank":""},"client_requests":[""]}`,
-    { client: client(), firm: FIRM, period: period(R), financials: { total_income: R.totIncome, total_expenses: R.totExpense, net: R.net, monthly: R.monthly.map(m => ({ month: m.label, income: m.income, expenses: m.expense })), top_expenses: R.topExp.slice(0, 5), bank_and_card_month_end: R.banks.map(b => ({ account: b.name, closing: b.end, credit_card: b.isCard })) }, draft_quick_view: st.quick,
-      observations: inc.map(o => ({ severity: o.severity, area: o.area, title: o.title, impact: o.impact, request: o.request })) });
-  if (sum.executive_summary) $('exec').value = sum.executive_summary;
+Write:
+- quick_view.sales, quick_view.top, quick_view.bank: 1-3 sentences each describing the Sales to profit, Top 5 expenses and Bank & Credit card charts, in the style "Total income for Jan–Oct 2026 is $981,199.63 and total expenses are $1,018,409.50, i.e. a net loss of $37,209.87 as per the current books." Use only the figures given.
+- client_requests: the final "Summary of documents & access requested" table. Merge and de-duplicate the draft list into short noun phrases, e.g. {"document":"Pathfinder Bank (Checking x3122) statements – or view-only access","period":"Sep – Nov 2026"}.
+Return ONLY JSON: {"quick_view":{"sales":"","top":"","bank":""},"client_requests":[{"document":"","period":""}]}`,
+    { client: client(), firm: FIRM, period: period(R), financials: { total_income: R.totIncome, total_expenses: R.totExpense, net: R.net, monthly: R.monthly.map(m => ({ month: m.label, income: m.income, expenses: m.expense })), top_expenses: R.topExp.slice(0, 5), bank_and_card_month_end: R.banks.map(b => ({ account: b.name, closing: b.end, credit_card: b.isCard })) }, draft_quick_view: st.quick, draft_requests: $('reqs').value.split('\n').filter(Boolean),
+      observations: inc.map(o => { const a = result.obs[o.id] || o; return { area: o.area, label: o.label, request: a.request ?? o.request }; }) });
+  result.sum = sum; return result;
+}
+function applyAI(res) {
+  for (const o of st.R.observations) { const a = res.obs[o.id]; if (!a) continue; ['title', 'description', 'impact', 'recommendation', 'request'].forEach(k => { if (typeof a[k] === 'string') o[k] = a[k].trim(); }); if (/^(High|Medium|Low)$/.test(a.severity)) o.severity = a.severity; }
+  const sum = res.sum || {};
   if (sum.quick_view) for (const k of ['sales', 'top', 'bank']) if (typeof sum.quick_view[k] === 'string' && sum.quick_view[k]) st.quick[k] = sum.quick_view[k];
-  if (Array.isArray(sum.client_requests) && sum.client_requests.length) $('reqs').value = sum.client_requests.map(s => String(s).replace(/^\d+[.)]\s*/, '')).join('\n');
+  if (Array.isArray(sum.client_requests) && sum.client_requests.length) $('reqs').value = sum.client_requests.map(r => typeof r === 'string' ? r : `${r.document || ''} | ${r.period || ''}`).filter(x => x.replace(/[|\s]/g, '')).join('\n');
 }
 
 /* ---------- render ---------- */
@@ -927,13 +992,87 @@ $('obList').addEventListener('change', e => { const d = e.target.dataset;
 /* ---------- Word report ---------- */
 function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
 const safe = s => (s || 'Client').replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
-function chartPNG(kind, w = 1100, h = 480) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; c.style.cssText = `width:${w}px;height:${h}px`;
-  const cfg = chartCfg(kind, st.R, true); cfg.options.devicePixelRatio = 1;
-  cfg.plugins = [{ id: 'bg', beforeDraw: ch => { const x = ch.ctx; x.save(); x.fillStyle = '#fff'; x.fillRect(0, 0, ch.width, ch.height); x.restore(); } }];
+/* ---- print charts in the style of the GATP reports (white, line/bar, title inside) ---- */
+function printChart(kind, w, h) {
+  const R = st.R, c = document.createElement('canvas'); c.width = w; c.height = h; c.style.cssText = `width:${w}px;height:${h}px`;
+  const lab = R.months.map(m => E.mlabel(m).slice(0, 3) + " '" + m.slice(2, 4));
+  const money = v => (Math.abs(v) >= 1000 ? (v < 0 ? '$-' : '$') + Math.round(Math.abs(v) / 1000) + 'k' : '$' + Math.round(v));
+  const F = { family: 'Arial, Helvetica, sans-serif' };
+  const common = { responsive: false, animation: false, devicePixelRatio: 1, maintainAspectRatio: false, layout: { padding: { left: 10, right: 30, top: 6, bottom: 4 } },
+    plugins: { legend: { position: 'top', align: 'end', labels: { usePointStyle: true, pointStyle: 'line', boxWidth: 34, color: '#333', font: { ...F, size: 19 } } }, title: { display: true, align: 'start', color: '#111', font: { ...F, size: 21, weight: 'bold' }, padding: { top: 4, bottom: 10 } }, tooltip: { enabled: false } },
+    scales: { x: { ticks: { color: '#444', font: { ...F, size: 18 } }, grid: { display: false }, border: { color: '#999' } }, y: { ticks: { color: '#444', font: { ...F, size: 18 }, callback: money }, grid: { color: '#e9e9e9' }, border: { display: false } } } };
+  const bg = { id: 'bg', beforeDraw: ch => { const x = ch.ctx; x.save(); x.fillStyle = '#fff'; x.fillRect(0, 0, ch.width, ch.height); x.restore(); } };
+  const line = (label, data, color) => ({ label, data, borderColor: color, backgroundColor: color, borderWidth: 3, pointRadius: 4, tension: 0 });
+  let cfg;
+  if (kind === 'sales') {
+    cfg = { type: 'line', data: { labels: lab, datasets: [line('Income', R.monthly.map(m => m.income), '#2b7bba'), line('Expenses', R.monthly.map(m => m.expense), '#d9534f'), line('Net Income', R.monthly.map(m => m.net), '#7cb518')] }, options: common };
+    cfg.options.plugins.title.text = `Sales to profit (${shortPer(R)}, as per books)`;
+  } else if (kind === 'top') {
+    const t = R.topExp.slice(0, 5);
+    cfg = { type: 'bar', data: { labels: t.map(x => strip(x.name)), datasets: [{ data: t.map(x => x.total), backgroundColor: '#2b7bba', barPercentage: .62 }] },
+      options: { ...common, indexAxis: 'y', layout: { padding: { left: 10, right: 120, top: 6, bottom: 4 } }, plugins: { ...common.plugins, legend: { display: false }, title: { ...common.plugins.title, text: `Top 5 expenses (${shortPer(R)})` } },
+        scales: { x: { ticks: { color: '#444', font: { ...F, size: 18 }, callback: money }, grid: { color: '#e9e9e9' }, border: { display: false } }, y: { ticks: { color: '#222', font: { ...F, size: 19 } }, grid: { display: false } } } } };
+    cfg.plugins = [{ id: 'vals', afterDatasetsDraw: ch => { const x = ch.ctx, meta = ch.getDatasetMeta(0); x.save(); x.font = '18px Arial'; x.fillStyle = '#222'; x.textBaseline = 'middle'; meta.data.forEach((b, i) => x.fillText('$' + Math.round(t[i].total).toLocaleString(), b.x + 8, b.y)); x.restore(); } }];
+  } else {
+    const P = ['#2b7bba', '#d9534f', '#7cb518', '#f0a020', '#8e5bb5', '#17a2a2'];
+    cfg = { type: 'line', data: { labels: lab, datasets: R.banks.slice(0, 6).map((b, i) => line(strip(b.name), b.series, P[i])) }, options: common };
+    cfg.options.plugins.title.text = 'Bank & Credit card – month-end balances as per books';
+  }
+  cfg.plugins = [bg, ...(cfg.plugins || [])];
   const ch = new Chart(c, cfg); const url = ch.toBase64Image('image/png'); ch.destroy();
-  const b = atob(url.split(',')[1]); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u;
+  return b64(url);
 }
+function b64(url) { const b = atob(url.split(',')[1]); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+
+/* ---- General Ledger style evidence picture (grey title bar, small caps headers, yellow highlights) ---- */
+function evTitle(o, ev, second) {
+  if (ev.title) return ev.title;
+  const acc = /^\d/.test(o.account) ? o.account : '';
+  if (/month end/i.test(ev.columns[0])) return `${acc || o.label} – month-end balances (${shortPer(st.R)})`;
+  const di = ev.columns.indexOf('Date');
+  if (di >= 0 && ev.rows.length) {
+    const ds = ev.rows.map(r => r[di]).filter(Boolean).sort((a, b) => new Date(a) - new Date(b));
+    const f = d => { const x = new Date(d); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getMonth()] + ' ' + x.getDate(); };
+    const y = new Date(ds[ds.length - 1]).getFullYear();
+    const rng = ds.length ? `${f(ds[0])} – ${f(ds[ds.length - 1])}, ${y}` : '';
+    return `General Ledger – ${acc || o.label}${rng ? ` (${second ? 'sample, ' : ''}${rng})` : ''}`;
+  }
+  return `${o.label} (${shortPer(st.R)})`;
+}
+function evImage(o, ev, second) {
+  if (!ev || !ev.rows.length) return null;
+  const monthly = /month end/i.test(ev.columns[0]) && ev.columns.length === 2;
+  let cols = ev.columns, rows = ev.rows.slice(0, 15), hl = ev.hl === 'all' ? rows.map((_, i) => i) : (ev.hl || o.hl || []);
+  if (monthly) { cols = ['', ...ev.rows.map(r => String(r[0]).replace(/ (\d{4})$/, " '$1").replace(/'(\d\d)(\d\d)$/, "'$2"))]; rows = [['Balance', ...ev.rows.map(r => String(r[1]).replace(/\.\d\d$/, ''))]]; hl = []; }
+  const S = 2, W = 1360, pad = 16, rowH = 30, headH = 34, titleH = 42;
+  const cap = ev.caption || (ev.rows.length > 15 && !monthly ? `Showing 15 of ${ev.rows.length} rows – full list in the evidence workbook.` : '');
+  const H = titleH + headH + rows.length * rowH + (cap ? 34 : 10);
+  const c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const x = c.getContext('2d'); x.scale(S, S);
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#f0f1f3'; x.fillRect(0, 0, W, titleH);
+  x.fillStyle = '#1d1d1f'; x.font = 'bold 17px Arial'; x.textBaseline = 'middle'; x.fillText(evTitle(o, ev, second), pad, titleH / 2);
+  // column widths from content
+  const num = v => /^-?\$[\d,]+(\.\d\d)?$/.test(String(v)) || /^-?\$?[\d,]+$/.test(String(v));
+  x.font = '13px Arial';
+  const want = cols.map((h, i) => Math.min(380, Math.max(x.measureText(String(h).toUpperCase()).width + 24, ...rows.map(r => x.measureText(String(r[i] ?? '')).width + 24))));
+  const tot = want.reduce((a, b) => a + b, 0), avail = W - pad * 2, ws = want.map(w => w / tot * avail);
+  const money = v => /^-?\$[\d,]+(\.\d\d)?$/.test(String(v));
+  const isR = cols.map((h, i) => monthly ? i > 0 : (rows.every(r => r[i] === '' || r[i] == null || money(r[i])) && rows.some(r => money(r[i]))));
+  let y = titleH;
+  x.font = 'bold 12px Arial'; x.fillStyle = '#333';
+  let cx = pad; cols.forEach((h, i) => { const t = String(h).toUpperCase(); x.textAlign = isR[i] ? 'right' : 'left'; x.fillText(t, isR[i] ? cx + ws[i] - 8 : cx + 4, y + headH / 2); cx += ws[i]; });
+  y += headH; x.strokeStyle = '#cfcfcf'; x.lineWidth = 1; x.beginPath(); x.moveTo(pad, y); x.lineTo(W - pad, y); x.stroke();
+  const fit = (t, w) => { t = String(t ?? ''); if (x.measureText(t).width <= w) return t; while (t.length > 1 && x.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; };
+  rows.forEach((r, ri) => {
+    if (hl.includes(ri)) { x.fillStyle = '#fdf1bf'; x.fillRect(pad, y, W - pad * 2, rowH); }
+    x.font = (monthly ? 'bold ' : '') + '13px Arial'; cx = pad;
+    r.forEach((v, i) => { const neg = /^-\$/.test(String(v)); x.fillStyle = neg && monthly ? '#c0392b' : '#2a2a2a'; x.textAlign = isR[i] ? 'right' : 'left'; x.fillText(fit(v, ws[i] - 12), isR[i] ? cx + ws[i] - 8 : cx + 4, y + rowH / 2); cx += ws[i]; });
+    y += rowH; x.strokeStyle = '#ececec'; x.beginPath(); x.moveTo(pad, y); x.lineTo(W - pad, y); x.stroke();
+  });
+  if (cap) { x.textAlign = 'left'; x.font = 'italic 13px Arial'; x.fillStyle = '#c0392b'; x.fillText(cap, pad, y + 18); }
+  return { data: b64(c.toDataURL('image/png')), w: W, h: H };
+}
+
 $('docBtn').addEventListener('click', async () => {
   const btn = $('docBtn'); btn.disabled = true; btn.textContent = 'Building…';
   try { const n = await buildDoc(); btn.textContent = `Downloaded · ${n} observations`; setTimeout(() => btn.textContent = 'Download report', 2500); }
@@ -942,104 +1081,48 @@ $('docBtn').addEventListener('click', async () => {
 });
 async function buildDoc() {
   const D = window.docx, R = st.R, cl = client();
-  const { Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ImageRun, ShadingType, AlignmentType, BorderStyle, Footer, PageNumber, VerticalAlign, HeadingLevel } = D;
-  const W = 10080; // usable width in twips
-  const C = { plum: '3B2A4F', rose: 'C2456B', ink: '222222', mute: '6B6B6B', soft: 'F6F1F8', line: 'E3DBE8' };
-  const SEV = { High: { c: 'B42318', f: 'FDE4E1' }, Medium: { c: '9A6700', f: 'FFF3D6' }, Low: { c: '2E5C9A', f: 'E4EDFB' } };
-  const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }, NB = { top: none, bottom: none, left: none, right: none };
-  const thin = { style: BorderStyle.SINGLE, size: 4, color: C.line }, TB = { top: thin, bottom: thin, left: thin, right: thin };
+  const { Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ImageRun, ShadingType, AlignmentType, BorderStyle, UnderlineType, VerticalAlign } = D;
+  const IMG_W = 681; // 7.1 inches at 96 dpi, as in the GATP reports
   const run = (t, o = {}) => new TextRun({ text: String(t ?? ''), font: 'Calibri', ...o });
-  const para = (t, o = {}, r = {}) => new Paragraph({ spacing: { after: 100, line: 276 }, ...o, children: Array.isArray(t) ? t : [run(t, r)] });
-  const cell = (children, o = {}) => new TableCell({ borders: o.borders || TB, width: o.w ? { size: o.w, type: WidthType.DXA } : undefined, shading: o.fill ? { type: ShadingType.CLEAR, color: 'auto', fill: o.fill } : undefined, verticalAlign: o.va || VerticalAlign.CENTER, columnSpan: o.span, margins: { top: o.pad ?? 80, bottom: o.pad ?? 80, left: 140, right: 140 }, children: Array.isArray(children) ? children : [children] });
-  const table = (rows, widths) => new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: widths, rows });
-  const gap = (h = 120) => new Paragraph({ spacing: { after: h }, children: [] });
-  const band = (title, sub) => table([new TableRow({ children: [cell([para(title, { spacing: { after: sub ? 40 : 0 } }, { bold: true, size: 30, color: 'FFFFFF' }), ...(sub ? [para(sub, { spacing: { after: 0 } }, { size: 19, color: 'E9DDF0' })] : [])], { fill: C.plum, borders: NB, pad: 140 })] })], [W]);
-  const sub = t => new Paragraph({ spacing: { before: 200, after: 100 }, keepNext: true, border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: C.rose, space: 4 } }, children: [run(t, { bold: true, size: 25, color: C.plum })] });
-  const multi = t => String(t || '').split(/\n+/).filter(s => s.trim()).map(x => x.trim().startsWith('•') ? para(x.replace(/^•\s*/, ''), { bullet: { level: 0 } }) : para(x));
-  const evTable = ev => { if (!ev || !ev.rows.length) return [];
-    if (ev.columns.length === 2 && /month end/i.test(ev.columns[0]) && ev.rows.length <= 13) { // monthly balances: lay out across the page
-      const n = ev.rows.length + 1, w = Math.floor(W / n), widths = Array(n).fill(w);
-      const c = (v, h, first) => cell(para(v, { spacing: { after: 0 }, alignment: first ? AlignmentType.LEFT : AlignmentType.RIGHT }, { size: 14, bold: h || first, color: h ? 'FFFFFF' : (/^-\$/.test(v) ? 'B42318' : C.ink) }), { fill: h ? '5B4A75' : undefined, pad: 40 });
-      return [table([new TableRow({ children: [c('Month end', true, true), ...ev.rows.map(r => c(String(r[0]).slice(0, 3), true))] }), new TableRow({ children: [c('Balance ($)', false, true), ...ev.rows.map(r => c(String(r[1]).replace(/\.\d\d$/, '')))] })], widths), gap(100)];
-    }
-    const rows = ev.rows.slice(0, 25), n = ev.columns.length;
-    const w = Math.floor(W / n), widths = ev.columns.map(() => w);
-    const c = (v, h, i) => cell(para(v, { spacing: { after: 0 }, alignment: !h && isNum(v) ? AlignmentType.RIGHT : AlignmentType.LEFT }, { size: 15, bold: h, color: h ? 'FFFFFF' : (/^-\$/.test(v) ? 'B42318' : C.ink) }), { fill: h ? '5B4A75' : (i % 2 ? 'FAF7FB' : undefined), pad: 40 });
-    return [table([new TableRow({ tableHeader: true, children: ev.columns.map(x => c(x, true)) }), ...rows.map((r, i) => new TableRow({ cantSplit: true, children: r.map(v => c(v, false, i)) }))], widths),
-      para(ev.caption || (ev.rows.length > 25 ? `Showing 25 of ${ev.rows.length} rows. The full list is in the evidence workbook.` : ''), { spacing: { after: 120 } }, { size: 15, italics: true, color: C.mute })]; };
-  const img = (k, h = 290) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 60 }, children: [new ImageRun({ data: chartPNG(k), transformation: { width: 640, height: h } })] });
-  const inc = R.observations.filter(o => o.include), cnt = s => inc.filter(o => o.severity === s).length;
-  const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const U = { type: UnderlineType.SINGLE };
+  const h = (t, size, before = 240) => new Paragraph({ spacing: { before, after: 120 }, keepNext: true, children: [run(t, { bold: true, underline: U, size })] });
+  const p = (children, o = {}) => new Paragraph({ spacing: { after: 160, line: 276 }, ...o, children });
+  const pic = (data, w, hgt) => new Paragraph({ spacing: { before: 60, after: 160 }, children: [new ImageRun({ data, transformation: { width: w, height: hgt } })] });
   const kids = [];
+  kids.push(new Paragraph({ spacing: { after: 160 }, children: [run('Observation', { bold: true, underline: U, size: 40 })] }));
+  kids.push(p([run(`${cl} – Review of Books (${fullM(R.from)} to ${fullM(R.to)})`, { size: 22 })]));
 
-  // Cover band + scorecard
-  kids.push(table([new TableRow({ children: [cell([
-    para('OBSERVATION REPORT', { spacing: { after: 60 } }, { size: 18, bold: true, color: 'FF9FB4', characterSpacing: 40 }),
-    para(cl, { spacing: { after: 60 } }, { size: 44, bold: true, color: 'FFFFFF' }),
-    para(`Review of books · ${period(R)}`, { spacing: { after: 160 } }, { size: 22, color: 'E9DDF0' }),
-    para(`Prepared by ${FIRM} · ${today}`, { spacing: { after: 0 } }, { size: 18, color: 'C9B8D6' })], { fill: C.plum, borders: NB, pad: 360 })] })], [W]));
-  kids.push(gap(200));
-  const kpi = (l, v, color) => cell([para(l, { spacing: { after: 40 } }, { size: 17, color: C.mute }), para(v, { spacing: { after: 0 } }, { size: 30, bold: true, color: color || C.ink })], { fill: C.soft, borders: NB, pad: 160, w: W / 4 });
-  kids.push(table([new TableRow({ children: [kpi('Total income', E.fmt(R.totIncome)), kpi('Total expenses', E.fmt(R.totExpense)), kpi(`Net ${R.net < 0 ? 'loss' : 'profit'}`, E.fmt(R.net), R.net < 0 ? C.rose : '2F7D6D'), kpi('Observations', String(inc.length))] })], [W / 4, W / 4, W / 4, W / 4]));
-  kids.push(gap(100));
-  const sevCell = s => cell([para([run(String(cnt(s)), { bold: true, size: 32, color: SEV[s].c }), run(`   ${s} priority`, { size: 20, color: SEV[s].c, bold: true })], { spacing: { after: 0 }, alignment: AlignmentType.CENTER })], { fill: SEV[s].f, borders: NB, pad: 120, w: W / 3 });
-  kids.push(table([new TableRow({ children: ['High', 'Medium', 'Low'].map(sevCell) })], [W / 3, W / 3, W / 3]));
-  kids.push(gap(200));
-  kids.push(sub('Executive summary'), ...multi($('exec').value));
+  kids.push(h('Quick View', 30, 200));
+  const charts = [['Sales to profit', 'sales', 1420, 465, st.quick.sales], ['Top 5 expenses', 'top', 1420, 388, st.quick.top], ['Bank & Credit card', 'bank', 1420, 440, st.quick.bank]];
+  for (const [t, k, w, hh, txt] of charts) { kids.push(h(t, 25, 160), pic(printChart(k, w, hh), IMG_W, Math.round(IMG_W * hh / w)), p([run(txt, { size: 22 })])); }
 
-  // Index
-  kids.push(sub('Observations at a glance'));
-  const iw = [600, 2300, 4980, 2200];
-  const ih = t => cell(para(t, { spacing: { after: 0 } }, { bold: true, size: 17, color: 'FFFFFF' }), { fill: '5B4A75', pad: 60 });
-  kids.push(table([new TableRow({ tableHeader: true, children: ['#', 'Area', 'Observation and next step', 'Priority'].map(ih) }),
-    ...inc.map((o, i) => new TableRow({ cantSplit: true, children: [
-      cell(para(String(i + 1), { spacing: { after: 0 }, alignment: AlignmentType.CENTER }, { bold: true, size: 18 }), { pad: 60 }),
-      cell(para(o.area, { spacing: { after: 0 } }, { size: 17, color: C.mute }), { pad: 60 }),
-      cell([para(o.title, { spacing: { after: 20 } }, { size: 18, bold: true }), para(o.short || '', { spacing: { after: 0 } }, { size: 16, color: C.mute })], { pad: 60 }),
-      cell(para(o.severity, { spacing: { after: 0 }, alignment: AlignmentType.CENTER }, { bold: true, size: 17, color: SEV[o.severity].c }), { fill: SEV[o.severity].f, pad: 60 })] }))], iw));
-
-  // Quick view
-  kids.push(new Paragraph({ pageBreakBefore: true, children: [] }), band('Quick view', 'How the business looks as per the current books'), gap(160));
-  kids.push(sub('Sales to profit'), img('sales'), para(st.quick.sales));
-  kids.push(sub('Top 5 expenses'), img('top', 250), para(st.quick.top));
-  kids.push(sub('Bank & credit card balances'), img('bank'), para(st.quick.bank));
-
-  // Detailed observations
-  kids.push(new Paragraph({ pageBreakBefore: true, children: [] }), band('Detailed observations', 'Grouped by area, with supporting entries from the General Ledger'));
-  let cur = null;
-  inc.forEach((o, i) => {
-    if (o.area !== cur) { cur = o.area; kids.push(sub(cur)); }
-    kids.push(gap(60), table([new TableRow({ cantSplit: true, children: [
-      cell(para(String(i + 1), { spacing: { after: 0 }, alignment: AlignmentType.CENTER }, { bold: true, size: 30, color: 'FFFFFF' }), { fill: SEV[o.severity].c, borders: NB, w: 700 }),
-      cell([para(o.title, { spacing: { after: 30 }, keepNext: true }, { bold: true, size: 23, color: C.plum }), para(`${o.account}   ·   ${o.severity} priority`, { spacing: { after: 0 } }, { size: 16, color: SEV[o.severity].c, bold: true })], { fill: SEV[o.severity].f, borders: NB, w: W - 700 })] })], [700, W - 700]));
-    kids.push(gap(40), ...multi(o.description));
-    if (o.evidence && o.evidence.rows.length) kids.push(para('Supporting entries', { keepNext: true, spacing: { after: 60 } }, { bold: true, size: 17, color: C.mute }));
-    kids.push(...evTable(o.evidence), ...evTable(o.evidence2));
-    const row = (l, t, fill) => t ? new TableRow({ cantSplit: true, children: [cell(para(l, { spacing: { after: 0 } }, { bold: true, size: 18, color: C.plum }), { fill, w: 1900, borders: NB }), cell(para(t, { spacing: { after: 0 } }, { size: 19 }), { fill: 'FFFFFF', w: W - 1900, borders: { top: none, right: none, left: none, bottom: thin } })] }) : null;
-    const rows = [row('Impact', o.impact, C.soft), row('Next step', o.recommendation, C.soft), row('What we need', o.request, 'FCE8EE')].filter(Boolean);
-    if (rows.length) kids.push(table(rows, [1900, W - 1900]));
-    kids.push(gap(160));
-  });
-
-  // Requests checklist
-  const reqs = $('reqs').value.split('\n').map(s => s.trim()).filter(Boolean);
-  if (reqs.length) {
-    kids.push(new Paragraph({ pageBreakBefore: true, children: [] }), band('Documents & clarifications needed', 'Statements or view-only access both work; tick each item as it is shared'), gap(160));
-    kids.push(table([new TableRow({ tableHeader: true, children: ['#', 'Item', 'Shared'].map(ih) }), ...reqs.map((r, i) => new TableRow({ cantSplit: true, children: [
-      cell(para(String(i + 1), { spacing: { after: 0 }, alignment: AlignmentType.CENTER }, { bold: true, size: 19 }), { pad: 90 }),
-      cell(para(r, { spacing: { after: 0 } }, { size: 19 }), { pad: 90 }),
-      cell(para('☐', { spacing: { after: 0 }, alignment: AlignmentType.CENTER }, { size: 26 }), { pad: 90 })] }))], [700, W - 1900, 1200]));
+  kids.push(h('Observations', 30, 280));
+  let cur = null, n = 0;
+  for (const o of R.observations.filter(o => o.include)) {
+    if (o.area !== cur) { cur = o.area; kids.push(h(cur, 25, 200)); }
+    n++;
+    kids.push(p([run(`${n}. ${o.label} – `, { bold: true, size: 22 }), run(o.description, { size: 22 })], { keepNext: true }));
+    for (const [ev, second] of [[o.evidence, false], [o.evidence2, true]]) { const im = evImage(o, ev, second); if (im) kids.push(pic(im.data, IMG_W, Math.round(IMG_W * im.h / im.w))); }
+    if (o.request) kids.push(p([run('Request', { bold: true, size: 22 }), run(': ' + o.request, { size: 22 })], { indent: { left: 500 } }));
   }
-  kids.push(gap(240), para(`Thank you for the opportunity to work with you. Please reach out to the ${FIRM} team with any questions about this report.`, {}, { italics: true, color: C.mute }));
 
-  const doc = new D.Document({ creator: FIRM, title: 'Observation report – ' + cl,
-    styles: { default: { document: { run: { font: 'Calibri', size: 20, color: C.ink } } } },
-    sections: [{ properties: { page: { margin: { top: 900, bottom: 900, left: 1080, right: 1080 } } },
-      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [run(`${cl} · Observation report · ${FIRM} · Page `, { size: 15, color: '999999' }), new TextRun({ children: [PageNumber.CURRENT], size: 15, color: '999999' })] })] }) },
-      children: kids }] });
-  save(await D.Packer.toBlob(doc), `${safe(cl)} Observation Report ${R.from} to ${R.to}.docx`);
-  return inc.length;
+  const reqs = $('reqs').value.split('\n').map(s => s.trim()).filter(Boolean).map(l => { const [d, ...r] = l.split('|'); return [d.trim(), r.join('|').trim()]; });
+  if (reqs.length) {
+    kids.push(h('Summary of documents & access requested', 30, 320));
+    const bd = { style: BorderStyle.SINGLE, size: 4, color: '000000' }, B = { top: bd, bottom: bd, left: bd, right: bd };
+    const widths = [700, 6624, 2500, 400];
+    const cell = (t, i, head) => new TableCell({ borders: B, width: { size: widths[i], type: WidthType.DXA }, shading: head ? { type: ShadingType.CLEAR, color: 'auto', fill: '1F3A5F' } : undefined, verticalAlign: VerticalAlign.CENTER, margins: { top: 50, bottom: 50, left: 100, right: 100 },
+      children: [new Paragraph({ children: [run(t, { bold: head, color: head ? 'FFFFFF' : '000000', size: 20 })] })] });
+    kids.push(new Table({ width: { size: widths.reduce((a, b) => a + b, 0), type: WidthType.DXA }, columnWidths: widths, rows: [
+      new TableRow({ tableHeader: true, children: ['#', 'Document / Access', 'Period', ''].map((t, i) => cell(t, i, true)) }),
+      ...reqs.map((r, k) => new TableRow({ cantSplit: true, children: [String(k + 1), r[0], r[1], ''].map((t, i) => cell(t, i, false)) }))] }));
+  }
+  const doc = new D.Document({ creator: FIRM, title: 'Observation – ' + cl, styles: { default: { document: { run: { font: 'Calibri', size: 22 } } } },
+    sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1008, bottom: 1008, left: 1008, right: 1008 } } }, children: kids }] });
+  save(await D.Packer.toBlob(doc), `${safe(cl)} Observations ${fullM(R.from)} to ${fullM(R.to)}.docx`);
+  return n;
 }
+
 $('xlsBtn').addEventListener('click', () => {
   const R = st.R, wb = XLSX.utils.book_new(), inc = R.observations.filter(o => o.include);
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['#', 'Area', 'Account', 'Priority', 'Observation', 'Details', 'Impact', 'Next step', 'Request'], ...inc.map((o, i) => [i + 1, o.area, o.account, o.severity, o.title, o.description, o.impact, o.recommendation, o.request])]), 'Observations');
