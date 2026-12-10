@@ -8,23 +8,26 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm review desk for GATP Solutions; precise and friendly.
-   IDEA: a ledger scanned line by line, becoming a finished observation report.
-   PICTURE: the working dashboard itself, with animated charts and observation cards.
+   IDEA: a client filing cabinet: each client holds its reviews, findings, vendors and conversations.
+   PICTURE: the working dashboard itself, with animated charts, cards and progress bars.
    COLOUR and TYPE: plum-black ground, white ink, rose accent, mint/amber/blue for status; Inter Tight + Inter.
-   LAYOUT: login, then one compact screen: mode switch, upload, tabbed dashboard. */
+   LAYOUT: login, clients home, client page, review dashboard with tabs. */
 :root{--bg:#1a0f1f;--bg2:#221429;--card:rgba(255,255,255,.05);--line:rgba(255,255,255,.1);--ink:#f6eff8;--mute:#b9a8c4;--rose:#ff8fa3;--dusk:#8f7aa8;--mint:#7fe0c3;--hi:#ff6b81;--med:#ffc876;--lo:#8fb8ff;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+a{color:var(--rose)}
 button,input,select,textarea{font:inherit;color:inherit}
 .btn{min-height:42px;padding:9px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:500;transition:transform .15s,border-color .2s;white-space:nowrap}
 .btn:hover{transform:translateY(-1px);border-color:rgba(255,143,163,.5)}
 .btn.primary{background:linear-gradient(135deg,#ff8fa3,#d66b9a);color:#1a0f1f;border:0;font-weight:600}
+.btn.ghost{background:none}
 .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
 :focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 input,select,textarea{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:42px;font-size:16px;width:100%}
 label{font-size:13px;color:var(--mute);display:block;margin-bottom:5px}
 .hidden{display:none!important}
+.muted{color:var(--mute)}
 .orb{position:fixed;border-radius:50%;filter:blur(80px);opacity:.45;animation:float 18s ease-in-out infinite;pointer-events:none;z-index:0}
 .orb.a{width:520px;height:520px;background:#7a3b6e;top:-180px;right:-140px}.orb.b{width:460px;height:460px;background:#3b2d6e;bottom:-200px;left:-160px;animation-delay:-7s}
 @keyframes float{50%{transform:translate(-40px,30px) scale(1.08)}}
@@ -44,7 +47,7 @@ label{font-size:13px;color:var(--mute);display:block;margin-bottom:5px}
 .lcard p{color:var(--mute);margin:0 0 22px}
 .lcard .btn{width:100%;margin-top:14px}
 .lerr{color:var(--hi);font-size:14px;min-height:20px;margin-top:10px}
-.logo{display:flex;align-items:center;gap:10px;font-family:"Inter Tight",Inter,sans-serif;font-weight:500;font-size:18px}
+.logo{display:flex;align-items:center;gap:10px;font-family:"Inter Tight",Inter,sans-serif;font-weight:500;font-size:18px;cursor:pointer;background:none;border:0;padding:0;text-align:left}
 .logo svg{width:30px;height:30px;flex:none}
 .logo small{font:500 12px Inter,sans-serif;color:var(--mute);display:block}
 </style>
@@ -52,7 +55,7 @@ label{font-size:13px;color:var(--mute);display:block;margin-bottom:5px}
   <form class="lcard" id="loginForm">
     <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="20" height="24" rx="4" fill="#8f7aa8" opacity=".55"/><rect x="7" y="9" width="12" height="2" rx="1" fill="#f6eff8"/><rect x="7" y="14" width="9" height="2" rx="1" fill="#f6eff8"/><rect x="7" y="19" width="11" height="2" rx="1" fill="#f6eff8"/><circle cx="23" cy="21" r="6" fill="none" stroke="#ff8fa3" stroke-width="2.5"/><path d="M27.5 25.5 30 28" stroke="#ff8fa3" stroke-width="2.5" stroke-linecap="round"/></svg><span>Observation Studio<small>GATP Solutions</small></span></div>
     <h1>Welcome back</h1>
-    <p>Sign in to review a General Ledger and create a client observation report.</p>
+    <p>Sign in to manage clients, review General Ledgers and create observation reports.</p>
     <label for="pw">Team password</label>
     <input id="pw" type="password" autocomplete="current-password" required>
     <button class="btn primary" id="loginBtn" type="submit">Sign in</button>
@@ -62,7 +65,7 @@ label{font-size:13px;color:var(--mute);display:block;margin-bottom:5px}
 
 <style>
 .app{position:relative;z-index:1}
-.top{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(26,15,31,.78);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(26,15,31,.8);border-bottom:1px solid var(--line)}
 .top .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px max(4vw,14px);flex-wrap:wrap}
 .seg{display:flex;padding:4px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid var(--line);margin-left:auto;position:relative}
 .seg button{position:relative;z-index:1;min-height:38px;padding:7px 16px;border:0;background:none;cursor:pointer;color:var(--mute);font-weight:600;border-radius:10px;display:flex;gap:7px;align-items:center;transition:color .25s}
@@ -71,14 +74,34 @@ label{font-size:13px;color:var(--mute);display:block;margin-bottom:5px}
 .seg svg{width:16px;height:16px}
 .out{border:0;background:none;color:var(--mute);cursor:pointer;min-height:38px;padding:6px 8px;font-size:14px}
 .out:hover{color:var(--ink)}
-main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
-.modeNote{color:var(--mute);font-size:14px;margin:0 0 14px}
-.modeNote b{color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 48px}
+.banner{padding:10px 14px;border-radius:12px;background:rgba(255,200,118,.12);color:var(--med);font-size:14px;margin-bottom:12px}
+.crumb{font-size:14px;color:var(--mute);margin-bottom:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.crumb button{background:none;border:0;color:var(--rose);cursor:pointer;padding:4px 0;font-size:14px}
+.view{animation:rise .45s ease both}
+.dh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.dh h1,.dh h2{font-weight:300;font-size:clamp(26px,3.2vw,38px);margin-right:auto}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);animation:rise .5s ease both}
+.kpi:nth-child(2){animation-delay:.06s}.kpi:nth-child(3){animation-delay:.12s}.kpi:nth-child(4){animation-delay:.18s}
+.kpi span{font-size:13px;color:var(--mute)}
+.kpi b{display:block;font:500 clamp(20px,2.4vw,28px) "Inter Tight",Inter,sans-serif;white-space:nowrap;margin-top:2px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.pill{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap;background:rgba(255,255,255,.08);color:var(--mute)}
+.pill.High{background:rgba(255,107,129,.18);color:var(--hi)}.pill.Medium{background:rgba(255,200,118,.16);color:var(--med)}.pill.Low{background:rgba(143,184,255,.16);color:var(--lo)}
+.pill.ok{background:rgba(127,224,195,.14);color:var(--mint)}.pill.ai{background:rgba(255,143,163,.15);color:var(--rose)}
+.prog{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--dusk),var(--mint));transition:width .8s ease;width:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.panel h3{font-size:16px;font-weight:500}
+.panel p{color:var(--mute);font-size:14px;margin:8px 0 0}
+.fig{position:relative;height:220px;margin-top:8px}
+.fig canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+@media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.seg{margin-left:0;width:100%}.seg button{flex:1;justify-content:center}}
 </style>
 <div class="app hidden" id="app">
 <header class="top"><div class="in">
-  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="20" height="24" rx="4" fill="#8f7aa8" opacity=".55"/><rect x="7" y="9" width="12" height="2" rx="1" fill="#f6eff8"/><rect x="7" y="14" width="9" height="2" rx="1" fill="#f6eff8"/><rect x="7" y="19" width="11" height="2" rx="1" fill="#f6eff8"/><circle cx="23" cy="21" r="6" fill="none" stroke="#ff8fa3" stroke-width="2.5"/><path d="M27.5 25.5 30 28" stroke="#ff8fa3" stroke-width="2.5" stroke-linecap="round"/></svg><span>Observation Studio<small>GATP Solutions</small></span></div>
+  <button class="logo" id="homeLogo" aria-label="Clients home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="20" height="24" rx="4" fill="#8f7aa8" opacity=".55"/><rect x="7" y="9" width="12" height="2" rx="1" fill="#f6eff8"/><rect x="7" y="14" width="9" height="2" rx="1" fill="#f6eff8"/><rect x="7" y="19" width="11" height="2" rx="1" fill="#f6eff8"/><circle cx="23" cy="21" r="6" fill="none" stroke="#ff8fa3" stroke-width="2.5"/><path d="M27.5 25.5 30 28" stroke="#ff8fa3" stroke-width="2.5" stroke-linecap="round"/></svg><span>Observation Studio<small>GATP Solutions</small></span></button>
   <div class="seg" role="tablist" aria-label="Report mode"><i id="segInk"></i>
     <button role="tab" data-mode="ai" class="on" aria-selected="true"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0l1.8 4.6L14.5 6l-4.7 1.6L8 12.2 6.2 7.6 1.5 6l4.7-1.4zM13 10l.8 2 2 .8-2 .7-.8 2-.7-2-2-.7 2-.8z"/></svg>Use AI</button>
     <button role="tab" data-mode="local" aria-selected="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M5 14h6M8 11v3"/></svg>Use local</button>
@@ -86,18 +109,56 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
   <button class="out" id="logout">Sign out</button>
 </div></header>
 <main>
-<p class="modeNote" id="modeNote"></p>
+<div class="banner hidden" id="storeNote"></div>
 
 <style>
-.up{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:stretch;animation:rise .5s ease both}
-.upl{padding:26px;border-radius:22px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:16px}
-.upl h1{font-weight:300;font-size:clamp(28px,3.4vw,40px)}
-.upl h1 b{font-weight:700}
+.hh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.hh h1{font-weight:300;font-size:clamp(28px,3.4vw,40px);margin-right:auto}
+.hh input{width:240px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.cc{padding:18px;border-radius:18px;background:var(--card);border:1px solid var(--line);cursor:pointer;transition:transform .2s,border-color .2s;animation:rise .45s ease both;text-align:left;display:flex;flex-direction:column;gap:8px;min-height:180px}
+.cc:hover{transform:translateY(-3px);border-color:rgba(255,143,163,.45)}
+.cc h3{font-size:19px;font-weight:500}
+.cc .meta{font-size:13px;color:var(--mute)}
+.cc .row{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:auto}
+.av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:600 16px "Inter Tight",Inter,sans-serif;color:#1a0f1f}
+.empty{padding:40px;border-radius:20px;border:1.5px dashed var(--line);text-align:center;color:var(--mute)}
+.empty h3{color:var(--ink);font-size:20px;margin-bottom:6px}
+@media(max-width:640px){.hh input{width:100%}}
+</style>
+<section class="view" id="home">
+  <div class="hh"><h1>Clients</h1><input id="cq" placeholder="Search clients" aria-label="Search clients"><button class="btn primary" id="newClient">New client</button></div>
+  <div class="kpis" id="pf"></div>
+  <div class="cgrid" id="cgrid"></div>
+</section>
+
+<style>
+.rl{display:grid;gap:10px}
+.rc{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr)) auto;gap:14px;align-items:center;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);animation:rise .4s ease both}
+.rc h3{font-size:17px;font-weight:500}
+.rc small{color:var(--mute);font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc .k{font-size:13px;color:var(--mute)}.rc .k b{display:block;color:var(--ink);font-size:15px;font-weight:600;white-space:nowrap}
+.rc .acts{display:flex;gap:6px}
+.trend{margin-bottom:16px}
+@media(max-width:820px){.rc{grid-template-columns:1fr 1fr}.rc>div:first-child{grid-column:1/-1}.rc .acts{grid-column:1/-1}}
+</style>
+<section class="view hidden" id="clientView">
+  <div class="crumb"><button data-go="home">Clients</button><span>›</span><span id="cvCrumb"></span></div>
+  <div class="dh"><h1 id="cvTitle"></h1><button class="btn ghost" id="delClient">Delete client</button><button class="btn primary" id="newReview">New review</button></div>
+  <p class="muted" id="cvNotes" style="margin:0 0 16px"></p>
+  <div class="panel trend hidden" id="trendBox"><h3>Reviews over time</h3><div class="fig" style="height:200px"><canvas id="cTrend"></canvas></div></div>
+  <div class="rl" id="rlist"></div>
+</section>
+
+<style>
+.up{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:stretch}
+.upl{padding:26px;border-radius:22px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.upl h2{font-weight:300;font-size:clamp(26px,3vw,36px)}
 .upl ol{margin:0;padding:0;list-style:none;display:grid;gap:10px}
 .upl li{display:flex;gap:12px;align-items:flex-start;color:var(--mute)}
 .upl li span{width:26px;height:26px;border-radius:50%;background:rgba(255,143,163,.15);color:var(--rose);display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
 .upl li b{color:var(--ink);font-weight:500}
-.drop{border:1.5px dashed rgba(255,143,163,.45);border-radius:22px;padding:26px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));text-align:center;cursor:pointer;min-height:330px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;transition:border-color .2s,background .2s}
+.drop{border:1.5px dashed rgba(255,143,163,.45);border-radius:22px;padding:26px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));text-align:center;cursor:pointer;min-height:320px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;transition:border-color .2s,background .2s}
 .drop:hover,.drop.over{border-color:var(--rose);background:rgba(255,143,163,.07)}
 .sheet{width:min(280px,85%);height:120px;position:relative;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line);overflow:hidden}
 .sheet i{position:absolute;left:14px;right:14px;height:7px;border-radius:4px;background:rgba(246,239,248,.16)}
@@ -111,74 +172,62 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
 .steps li.run{color:var(--ink)}.steps li.run::before{border-color:var(--rose);border-top-color:transparent;animation:spin .8s linear infinite}
 .steps li.done{color:var(--ink)}.steps li.done::before{background:var(--mint);border-color:var(--mint)}
 .err{color:var(--hi);font-size:14px}
-@media(max-width:820px){.up{grid-template-columns:1fr}.drop{min-height:260px}}
+@media(max-width:820px){.up{grid-template-columns:1fr}.drop{min-height:240px}}
 </style>
-<section class="up" id="up">
-  <div class="upl">
-    <h1>Upload a General Ledger, get a <b>client-ready report</b></h1>
-    <ol>
-      <li><span>1</span><div><b>Choose a mode at the top.</b> Use AI has ChatGPT write the report; Use local writes it from built-in templates, with nothing sent outside your browser.</div></li>
-      <li><span>2</span><div><b>Drop in the QuickBooks General Ledger</b> (.xlsx, .xls or .csv). Every account is checked: bank, cards, income, expenses, payroll, AR/AP, equity and suspense.</div></li>
-      <li><span>3</span><div><b>Review and download</b> the Word report with charts, evidence tables and the list of documents to request.</div></li>
-    </ol>
-    <div><label for="client">Client name (optional, read from the ledger)</label><input id="client" placeholder="e.g. 7 West Bridge LLC"></div>
+<section class="view hidden" id="upView">
+  <div class="crumb"><button data-go="home">Clients</button><span>›</span><button data-go="client" id="upCrumb"></button><span>›</span><span>New review</span></div>
+  <div class="up">
+    <div class="upl">
+      <h2>New review for <b id="upName"></b></h2>
+      <p class="muted" id="modeNote" style="margin:0"></p>
+      <ol>
+        <li><span>1</span><div><b>Drop in the QuickBooks General Ledger</b> (.xlsx, .xls or .csv). Every account is checked: bank, cards, income, expenses, payroll, AR/AP, equity and suspense.</div></li>
+        <li><span>2</span><div><b>Review the dashboard:</b> observations, vendor list, documents to request, and ask questions about the ledger.</div></li>
+        <li><span>3</span><div><b>Everything is saved under this client.</b> The ledger file itself is not stored, only the review.</div></li>
+      </ol>
+    </div>
+    <label class="drop" id="drop" for="file">
+      <div class="sheet" aria-hidden="true"><i style="top:14px"></i><i style="top:30px;right:60px"></i><i style="top:46px"></i><i style="top:62px;right:90px"></i><i style="top:78px"></i><i style="top:94px;right:40px"></i><div class="scan"></div></div>
+      <strong id="dropTitle">Drop the General Ledger here</strong>
+      <small id="dropSub">or click to choose a file</small>
+      <span class="btn primary" id="chooseBtn" style="pointer-events:none">Choose file</span>
+      <ul class="steps hidden" id="steps"></ul>
+      <div class="err" id="err" role="alert"></div>
+    </label>
+    <input type="file" id="file" accept=".xlsx,.xls,.csv" class="hidden">
   </div>
-  <label class="drop" id="drop" for="file">
-    <div class="sheet" aria-hidden="true"><i style="top:14px"></i><i style="top:30px;right:60px"></i><i style="top:46px"></i><i style="top:62px;right:90px"></i><i style="top:78px"></i><i style="top:94px;right:40px"></i><div class="scan"></div></div>
-    <strong id="dropTitle">Drop the General Ledger here</strong>
-    <small id="dropSub">or click to choose a file</small>
-    <span class="btn primary" id="chooseBtn" style="pointer-events:none">Choose file</span>
-    <ul class="steps hidden" id="steps"></ul>
-    <div class="err" id="err" role="alert"></div>
-  </label>
-  <input type="file" id="file" accept=".xlsx,.xls,.csv" class="hidden">
 </section>
 
 <style>
-.dash{animation:rise .5s ease both}
-.dh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-.dh h2{font-weight:300;font-size:clamp(24px,3vw,34px);margin-right:auto}
 .dsub{display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:14px;margin-bottom:14px}
 .per{display:flex;gap:8px;align-items:center;margin-left:auto}
 .per label{margin:0}
 .per select{width:auto;min-height:36px;padding:5px 10px;font-size:14px}
-.badge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:rgba(127,224,195,.14);color:var(--mint);white-space:nowrap}
-.badge.ai{background:rgba(255,143,163,.15);color:var(--rose)}
-.banner{padding:10px 14px;border-radius:12px;background:rgba(255,200,118,.12);color:var(--med);font-size:14px;margin-bottom:12px}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
-.kpi{padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);animation:rise .5s ease both}
-.kpi:nth-child(2){animation-delay:.06s}.kpi:nth-child(3){animation-delay:.12s}.kpi:nth-child(4){animation-delay:.18s}
-.kpi span{font-size:13px;color:var(--mute)}
-.kpi b{display:block;font:500 clamp(20px,2.4vw,28px) "Inter Tight",Inter,sans-serif;white-space:nowrap;margin-top:2px}
-.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.pill{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
-.pill.High{background:rgba(255,107,129,.18);color:var(--hi)}.pill.Medium{background:rgba(255,200,118,.16);color:var(--med)}.pill.Low{background:rgba(143,184,255,.16);color:var(--lo)}
+.saved{font-size:13px;color:var(--mute);min-width:70px;text-align:right}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
-.tabs button{border:0;background:none;min-height:42px;padding:8px 16px;color:var(--mute);cursor:pointer;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button{flex:none;border:0;background:none;min-height:42px;padding:8px 14px;color:var(--mute);cursor:pointer;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--rose)}
 .pane{animation:rise .35s ease both}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
-.panel h3{font-size:16px;font-weight:500}
-.panel p{color:var(--mute);font-size:14px;margin:8px 0 0}
-.fig{position:relative;height:220px;margin-top:8px}
-.fig canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
-@media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.dh h2{width:100%}.per{margin-left:0}}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.per{margin-left:0}}
 </style>
-<section class="dash hidden" id="dash">
+<section class="view hidden" id="dash">
+  <div class="crumb"><button data-go="home">Clients</button><span>›</span><button data-go="client" id="dCrumb"></button><span>›</span><span id="dCrumb2"></span></div>
   <div class="dh">
-    <h2 id="dTitle">Client</h2>
-    <button class="btn" id="newBtn">New file</button>
-    <button class="btn" id="xlsBtn">Evidence .xlsx</button>
+    <h2 id="dTitle"></h2>
+    <span class="saved" id="saved"></span>
+    <button class="btn" id="venBtn">Vendor list .xlsx</button>
     <button class="btn primary" id="docBtn">Download report</button>
   </div>
-  <div class="dsub"><span id="dSub"></span><span class="per"><label for="from">From</label><select id="from"></select><label for="to">to</label><select id="to"></select></span></div>
+  <div class="dsub"><span id="dSub"></span><span class="per" id="per"><label for="from">From</label><select id="from"></select><label for="to">to</label><select id="to"></select></span></div>
   <div class="banner hidden" id="banner"></div>
   <div class="kpis" id="kpis"></div>
-  <div class="tabs" role="tablist">
+  <div class="tabs" role="tablist" id="tabs">
     <button data-tab="ov" class="on">Overview</button>
-    <button data-tab="ob">Observations <span id="obCount"></span></button>
-    <button data-tab="sm">Documents requested</button>
+    <button data-tab="ob">Observations <span id="tObs"></span></button>
+    <button data-tab="vd">Vendors <span id="tVen"></span></button>
+    <button data-tab="dc">Documents <span id="tDoc"></span></button>
+    <button data-tab="ak">Ask the ledger</button>
   </div>
 
   <div class="pane" id="ov">
@@ -186,7 +235,7 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
       <div class="panel"><h3>Sales to profit</h3><div class="fig"><canvas id="cSales"></canvas></div><p id="tSales"></p></div>
       <div class="panel"><h3>Top 5 expenses</h3><div class="fig"><canvas id="cTop"></canvas></div><p id="tTop"></p></div>
       <div class="panel"><h3>Bank &amp; credit card balances</h3><div class="fig"><canvas id="cBank"></canvas></div><p id="tBank"></p></div>
-      <div class="panel"><h3>Observations by area</h3><div class="fig"><canvas id="cArea"></canvas></div><p>Each bar is split by priority: red high, amber medium, blue low.</p></div>
+      <div class="panel"><h3>Observations by area</h3><div class="fig"><canvas id="cArea"></canvas></div><p>Red high, amber medium, blue low priority.</p></div>
     </div>
   </div>
 
@@ -196,8 +245,9 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .filters select,.filters input{width:auto;min-height:36px;padding:5px 10px;font-size:14px}
 .filters input{margin-left:auto;width:220px}
+.pbar{display:flex;gap:12px;align-items:center;margin-bottom:12px;font-size:14px;color:var(--mute)}.pbar .prog{flex:1;margin:0}
 .ob{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:8px;overflow:hidden;animation:rise .35s ease both}
-.ob.off{opacity:.45}
+.ob.off{opacity:.45}.ob.done{opacity:.7}
 .ob.High{border-left:4px solid var(--hi)}.ob.Medium{border-left:4px solid var(--med)}.ob.Low{border-left:4px solid var(--lo)}
 .obh{display:flex;gap:12px;align-items:center;padding:11px 14px;cursor:pointer}
 .obh .n{color:var(--mute);width:22px;flex:none;font-family:"Inter Tight",Inter,sans-serif}
@@ -209,30 +259,83 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
 .ed:hover{border-color:var(--line)}.ed:focus{outline:none;border-color:var(--rose)}
 .ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--mute)}
 .ctl select{width:auto;min-height:36px;padding:5px 10px}
-.ctl input{width:18px;min-height:18px}
+.ctl input[type=checkbox]{width:18px;min-height:18px}
 .tbl{overflow-x:auto;margin-top:6px;border-radius:10px;border:1px solid var(--line);max-height:320px}
 .tbl table{border-collapse:collapse;width:100%;font-size:13px}
 .tbl th{background:#2b1b33;position:sticky;top:0;text-align:left;font-weight:600;padding:6px 8px;white-space:nowrap}
 .tbl td{padding:5px 8px;border-top:1px solid var(--line);vertical-align:top;max-width:320px}
 .tbl td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tbl tr.hl td{background:rgba(255,200,118,.1)}
 .cap{font-size:12px;color:var(--mute);margin-top:3px}
-.sm{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
-.sm textarea{min-height:360px;resize:vertical;line-height:1.55}
-@media(max-width:820px){.sm{grid-template-columns:1fr}.obb{padding-left:14px}.filters input{width:100%;margin-left:0}}
+@media(max-width:820px){.obb{padding-left:14px}.filters input{width:100%;margin-left:0}}
 </style>
   <div class="pane hidden" id="ob">
+    <div class="pbar"><span id="obProg"></span><div class="prog"><i id="obBar"></i></div></div>
     <div class="filters" id="filters"></div>
     <div id="obList"></div>
   </div>
-  <div class="pane hidden" id="sm">
-    <label for="reqs">Summary of documents &amp; access requested: one per line, as <b>Document | Period</b> (editable)</label>
-    <textarea id="reqs" style="min-height:340px"></textarea>
+
+  <div class="pane hidden" id="vd">
+    <div class="filters"><span class="muted" id="venInfo"></span><input id="vq" placeholder="Search vendors or accounts" aria-label="Search vendors"></div>
+    <div class="tbl" style="max-height:560px"><table id="venTbl"></table></div>
+  </div>
+
+<style>
+.docs .dr{display:grid;grid-template-columns:44px minmax(0,1fr) 190px 44px;gap:8px;align-items:center;margin-bottom:6px}
+.docs .dr input[type=checkbox]{width:22px;min-height:22px;justify-self:center}
+.docs .dr.got input:not([type=checkbox]){color:var(--mute);text-decoration:line-through}
+.x{border:0;background:none;color:var(--mute);cursor:pointer;min-height:40px;font-size:18px}
+.x:hover{color:var(--hi)}
+@media(max-width:640px){.docs .dr{grid-template-columns:36px minmax(0,1fr) 36px}.docs .dr .pp{grid-column:2}}
+</style>
+  <div class="pane hidden" id="dc">
+    <div class="pbar"><span id="dcProg"></span><div class="prog"><i id="dcBar"></i></div></div>
+    <p class="muted" style="margin:0 0 10px;font-size:14px">This list becomes the "Summary of documents &amp; access requested" table in the report. Tick items as the client shares them.</p>
+    <div class="docs" id="docs"></div>
+    <button class="btn" id="addDoc">Add item</button>
+  </div>
+
+<style>
+.chat{display:grid;grid-template-rows:minmax(0,1fr) auto;height:min(620px,70vh);border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
+.msgs{overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:min(720px,88%);padding:10px 14px;border-radius:14px;line-height:1.55;animation:rise .3s ease both;white-space:normal}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,#ff8fa3,#d66b9a);color:#1a0f1f}
+.msg.assistant{align-self:flex-start;background:rgba(255,255,255,.07)}
+.msg ul{margin:6px 0;padding-left:20px}
+.msg.think{color:var(--mute)}
+.msg.think::after{content:"";display:inline-block;width:10px;height:10px;margin-left:8px;border-radius:50%;border:2px solid var(--rose);border-top-color:transparent;animation:spin .8s linear infinite;vertical-align:middle}
+.ask{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.sugg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.sugg button{border:1px solid var(--line);background:none;border-radius:99px;padding:6px 12px;color:var(--mute);cursor:pointer;font-size:13px;min-height:34px}
+.sugg button:hover{color:var(--ink);border-color:var(--rose)}
+.lednote{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:10px}
+</style>
+  <div class="pane hidden" id="ak">
+    <div class="lednote" id="ledNote"></div>
+    <div class="sugg" id="sugg"></div>
+    <div class="chat"><div class="msgs" id="msgs"></div>
+      <form class="ask" id="askForm"><input id="askIn" placeholder="Ask about this ledger, e.g. how much did we pay Alberto Cotto?" autocomplete="off"><button class="btn primary" id="askBtn">Ask</button></form></div>
+    <input type="file" id="ledFile" accept=".xlsx,.xls,.csv" class="hidden">
   </div>
 </section>
 </main>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+dialog{border:1px solid var(--line);border-radius:20px;background:#24152b;color:var(--ink);padding:24px;width:min(440px,92vw)}
+dialog::backdrop{background:rgba(10,5,14,.6);backdrop-filter:blur(3px)}
+dialog h3{font-size:22px;font-weight:500;margin-bottom:14px}
+dialog .f{margin-bottom:12px}
+dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+</style>
+<dialog id="dlg"><form id="clientForm" method="dialog">
+  <h3>New client</h3>
+  <div class="f"><label for="cName">Client name</label><input id="cName" required placeholder="e.g. Luxury Day Spa Rochester, LLC"></div>
+  <div class="f"><label for="cNotes">Notes (optional)</label><input id="cNotes" placeholder="e.g. QuickBooks Online · monthly bookkeeping"></div>
+  <div class="acts"><button class="btn ghost" value="cancel" type="button" id="cCancel">Cancel</button><button class="btn primary" type="submit">Create client</button></div>
+</form></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 <script>
@@ -725,6 +828,18 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
         evidence: { columns: EVCOLS, rows: a.pTx.slice(0, 15).map(ev) } });
     }
 
+    // Vendor list: every payee on expense / cost of sales accounts, with the accounts assigned to it
+    const vmap = new Map();
+    for (const a of expense) for (const t of a.pTx) {
+      if (!t.name || t.amount === 0) continue;
+      if (!vmap.has(t.name)) vmap.set(t.name, { name: t.name, accounts: new Map(), count: 0, total: 0, first: t.date, last: t.date });
+      const v = vmap.get(t.name); v.count++; v.total += t.amount; v.accounts.set(a.name, (v.accounts.get(a.name) || 0) + t.amount);
+      if (t.date < v.first) v.first = t.date; if (t.date > v.last) v.last = t.date;
+    }
+    const groupsV = {}; for (const n of vmap.keys()) { const k = normName(n); (groupsV[k] = groupsV[k] || []).push(n); }
+    const indSet = new Set(c99.map(([n]) => n));
+    const vendors = [...vmap.values()].map(v => ({ name: v.name, accounts: [...v.accounts.entries()].filter(([, amt]) => Math.abs(amt) >= 0.005).sort((x, y) => y[1] - x[1]).map(([n, amt]) => ({ name: n, amount: r2(amt) })), count: v.count, total: r2(v.total), first: dstr(v.first), last: dstr(v.last), contractor1099: indSet.has(v.name), variants: (groupsV[normName(v.name)] || []).filter(n => n !== v.name) }))
+      .sort((x, y) => x.name.localeCompare(y.name, 'en', { sensitivity: 'base' }));
     const sevRank = { High: 0, Medium: 1, Low: 2 };
     const areaOrder = ['Bank & Credit Card', 'Suspense & Uncategorized', 'Revenue & Sales Tax', 'Payroll & Tips', 'Accounts Receivable', 'Accounts Payable & Expenses', 'Loans', 'Inventory & Fixed Assets', 'Equity', 'Other Balance Sheet', '1099 Compliance', 'Data Quality'];
     obs.sort((x, y) => (areaOrder.indexOf(x.area) - areaOrder.indexOf(y.area)) || (sevRank[x.severity] - sevRank[y.severity]));
@@ -733,7 +848,7 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
       meta: gl.meta, from, to, months, monthly, totIncome, totExpense, net: r2(totIncome - totExpense), topExp,
       banks: banks.map(a => ({ name: a.name, series: months.map(m => a.monthEnd[m]), end: a.endBal, isCard: a.isCard })),
       accounts: accs.map(a => ({ name: a.name, cls: a.cls, area: a.area, opening: a.opening, total: a.pTotal, end: a.endBal, count: a.pTx.length })),
-      txCount: all.filter(inP).length, observations: obs, areaOrder,
+      txCount: all.filter(inP).length, observations: obs, areaOrder, vendors, threshold1099: th,
     };
   }
 
@@ -749,25 +864,53 @@ const E = window.GLEngine;
 const FIRM = 'GATP Solutions';
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SS = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
-const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-const st = { cache: {}, fileKey: '', pass: '', mode: LS.get('os_mode') === 'local' ? 'local' : 'ai', gl: null, R: null, quick: {}, filter: { sev: 'All', area: 'All', q: '' }, charts: {}, written: 'local', busy: false };
+const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } } };
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+const st = { pass: '', mode: LS.get('os_mode') === 'local' ? 'local' : 'ai', store: 'server', clients: [], reports: [], client: null, report: null, gl: null, glFor: null, R: null, quick: {}, reqs: [], chat: [], filter: { sev: 'All', area: 'All', status: 'All', q: '' }, charts: {}, busy: false, written: 'local', cache: {}, fileKey: '' };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- storage: Supabase through /api/store, or this browser as a fallback ---------- */
+const DBK = 'os_db_v1';
+const ldb = () => { try { return JSON.parse(LS.get(DBK)) || { clients: [], reports: [], chats: {} }; } catch (e) { return { clients: [], reports: [], chats: {} }; } };
+const sdb = d => { if (!LS.set(DBK, JSON.stringify(d))) throw new Error('This browser is out of space for saved reviews. Set up Supabase storage to keep more.'); };
+const listCols = r => { const { data, ...rest } = r; return rest; };
+function localApi(a, b) {
+  const d = ldb();
+  switch (a) {
+    case 'listClients': return { clients: [...d.clients].sort((x, y) => x.name.localeCompare(y.name)), reports: d.reports.map(listCols).sort((x, y) => (y.created_at || '').localeCompare(x.created_at || '')) };
+    case 'saveClient': { const i = d.clients.findIndex(c => c.id === b.client.id); const c = { created_at: new Date().toISOString(), ...b.client }; i >= 0 ? d.clients[i] = c : d.clients.push(c); sdb(d); return c; }
+    case 'deleteClient': { const ids = d.reports.filter(r => r.client_id === b.id).map(r => r.id); ids.forEach(i => delete d.chats[i]); d.reports = d.reports.filter(r => r.client_id !== b.id); d.clients = d.clients.filter(c => c.id !== b.id); sdb(d); return { ok: true }; }
+    case 'getReport': return d.reports.find(r => r.id === b.id) || null;
+    case 'saveReport': { const i = d.reports.findIndex(r => r.id === b.report.id); const r = { created_at: new Date().toISOString(), ...(i >= 0 ? d.reports[i] : {}), ...b.report, updated_at: new Date().toISOString() }; i >= 0 ? d.reports[i] = r : d.reports.push(r); sdb(d); return listCols(r); }
+    case 'deleteReport': d.reports = d.reports.filter(r => r.id !== b.id); delete d.chats[b.id]; sdb(d); return { ok: true };
+    case 'listChat': return d.chats[b.report_id] || [];
+    case 'addChat': (d.chats[b.report_id] = d.chats[b.report_id] || []).push({ role: b.role, content: b.content, created_at: new Date().toISOString() }); sdb(d); return { ok: true };
+  }
+}
+async function api(action, body = {}) {
+  if (st.store === 'local') return localApi(action, body);
+  const r = await fetch('/api/store', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-app-password': st.pass }, body: JSON.stringify({ action, ...body }) });
+  if (r.status === 501 || r.status === 404) { st.store = 'local'; $('storeNote').classList.remove('hidden'); $('storeNote').textContent = 'Clients and reviews are being saved in this browser only. Add Supabase storage on Vercel to share them with your team and across devices.'; return localApi(action, body); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Storage error ' + r.status);
+  return j;
+}
 
 /* ---------- login ---------- */
 async function checkPass(pw) {
   const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || (r.status === 404 ? 'Login service not found. Open the app from its Vercel address.' : 'Sign-in failed.'));
-  return true;
 }
-function enter() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); setMode(st.mode, true); }
+async function enter() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); setMode(st.mode, true); await loadHome(); }
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault(); $('lerr').textContent = ''; $('loginBtn').disabled = true; $('loginBtn').textContent = 'Checking…';
-  try { await checkPass($('pw').value); st.pass = $('pw').value; SS.set('os_pass', st.pass); enter(); }
+  try { await checkPass($('pw').value); st.pass = $('pw').value; SS.set('os_pass', st.pass); await enter(); }
   catch (err) { $('lerr').textContent = err.message; }
   $('loginBtn').disabled = false; $('loginBtn').textContent = 'Sign in';
 });
 $('logout').addEventListener('click', () => { SS.set('os_pass', null); location.reload(); });
-(async () => { const p = SS.get('os_pass'); if (!p) { $('pw').focus(); return; } try { await checkPass(p); st.pass = p; enter(); } catch (e) { SS.set('os_pass', null); } })();
+(async () => { const p = SS.get('os_pass'); if (!p) { $('pw').focus(); return; } try { await checkPass(p); st.pass = p; await enter(); } catch (e) { SS.set('os_pass', null); } })();
 
 /* ---------- mode ---------- */
 function setMode(m, quiet) {
@@ -775,11 +918,99 @@ function setMode(m, quiet) {
   const bs = [...document.querySelectorAll('.seg button')];
   bs.forEach(b => { const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   const b = bs.find(b => b.dataset.mode === m); $('segInk').style.width = b.offsetWidth + 'px'; $('segInk').style.transform = `translateX(${b.offsetLeft - 4}px)`;
-  $('modeNote').innerHTML = m === 'ai' ? '<b>Use AI:</b> the checks run in your browser, then ChatGPT writes the executive summary and every observation in a polite, client-ready tone.' : '<b>Use local:</b> the checks and the report text are created in your browser from built-in templates. Nothing is sent to ChatGPT.';
-  if (!quiet && st.gl) generate();
+  $('modeNote').innerHTML = m === 'ai' ? '<b>Use AI:</b> ChatGPT writes the observations and you can ask questions about the ledger.' : '<b>Use local:</b> the report is written from built-in templates in your browser; nothing is sent to ChatGPT.';
+  if (!quiet && st.gl && st.report && !$('dash').classList.contains('hidden')) generate();
+  if (!quiet) renderLedNote();
 }
 document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.mode !== st.mode && !st.busy) setMode(b.dataset.mode); });
 window.addEventListener('resize', () => { if (!$('app').classList.contains('hidden')) setMode(st.mode, true); });
+
+/* ---------- navigation ---------- */
+function show(v) { ['home', 'clientView', 'upView', 'dash'].forEach(id => $(id).classList.toggle('hidden', id !== v)); window.scrollTo({ top: 0 }); }
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'home') loadHome(); else if (g.dataset.go === 'client' && st.client) openClient(st.client.id); });
+$('homeLogo').addEventListener('click', () => loadHome());
+
+/* ---------- clients home ---------- */
+const COLORS = ['#ff8fa3', '#7fe0c3', '#ffc876', '#8fb8ff', '#e0a3ff', '#f7a072'];
+const initials = n => n.replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+function countUp(el, to, money) { const t0 = performance.now(); const f = now => { const p = Math.min(1, (now - t0) / 900), v = to * (1 - Math.pow(1 - p, 3)); el.textContent = money ? E.fmt(v) : Math.round(v); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+const fmtDate = s => s ? new Date(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+async function loadHome() {
+  show('home'); st.client = null; st.report = null;
+  try { const d = await api('listClients'); st.clients = d.clients || []; st.reports = d.reports || []; } catch (e) { $('cgrid').innerHTML = `<div class="empty"><h3>Could not load clients</h3>${esc(e.message)}</div>`; return; }
+  renderHome();
+}
+function latestBy(cid) { return st.reports.filter(r => r.client_id === cid).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0]; }
+function renderHome() {
+  const latest = st.clients.map(c => latestBy(c.id)).filter(Boolean);
+  const sum = k => latest.reduce((a, r) => a + ((r.summary || {})[k] || 0), 0);
+  const openObs = sum('open'), pend = sum('docs') - sum('received'), hi = sum('openHigh');
+  $('pf').innerHTML = `<div class="kpi"><span>Clients</span><b data-v="${st.clients.length}">0</b></div>
+    <div class="kpi"><span>Reviews saved</span><b data-v="${st.reports.length}">0</b></div>
+    <div class="kpi"><span>Open observations</span><b data-v="${openObs}">0</b><div class="pills"><span class="pill High">${hi} high priority</span></div></div>
+    <div class="kpi"><span>Documents pending</span><b data-v="${pend}">0</b><div class="pills"><span class="pill ok">${sum('received')} received</span></div></div>`;
+  document.querySelectorAll('#pf b[data-v]').forEach(b => countUp(b, +b.dataset.v));
+  const q = $('cq').value.toLowerCase();
+  const list = st.clients.filter(c => !q || (c.name + ' ' + (c.notes || '')).toLowerCase().includes(q));
+  if (!st.clients.length) { $('cgrid').innerHTML = `<div class="empty" style="grid-column:1/-1"><h3>No clients yet</h3>Create your first client, then upload a General Ledger to start a review.<div style="margin-top:14px"><button class="btn primary" onclick="document.getElementById('newClient').click()">New client</button></div></div>`; return; }
+  $('cgrid').innerHTML = list.map((c, i) => {
+    const rs = st.reports.filter(r => r.client_id === c.id), l = rs[0] && latestBy(c.id), s = (l && l.summary) || {};
+    const res = s.obs ? Math.round((s.obs - s.open) / s.obs * 100) : 0, got = s.docs ? Math.round(s.received / s.docs * 100) : 0;
+    return `<button class="cc" data-cid="${esc(c.id)}" style="animation-delay:${Math.min(i, 12) * 40}ms">
+      <div style="display:flex;gap:12px;align-items:center"><span class="av" style="background:${COLORS[i % COLORS.length]}">${esc(initials(c.name))}</span><div><h3>${esc(c.name)}</h3><div class="meta">${esc(c.notes || '')}</div></div></div>
+      <div class="meta">${rs.length} review${rs.length === 1 ? '' : 's'}${l ? ' · latest ' + esc(l.title || '') : ''}</div>
+      ${l ? `<div class="meta">Observations resolved ${res}%<div class="prog"><i data-w="${res}"></i></div></div><div class="meta">Documents received ${got}%<div class="prog"><i data-w="${got}"></i></div></div>` : '<div class="meta">No reviews yet</div>'}
+      <div class="row"><span>${l ? 'Net ' + (s.net < 0 ? 'loss ' : 'profit ') + E.fmt(Math.abs(s.net || 0)) : ''}</span><span>Open ›</span></div></button>`;
+  }).join('') || '<p class="muted">No clients match this search.</p>';
+  requestAnimationFrame(() => document.querySelectorAll('#cgrid .prog i').forEach(i => i.style.width = i.dataset.w + '%'));
+}
+$('cq').addEventListener('input', renderHome);
+$('cgrid').addEventListener('click', e => { const c = e.target.closest('[data-cid]'); if (c) openClient(c.dataset.cid); });
+$('newClient').addEventListener('click', () => { $('cName').value = ''; $('cNotes').value = ''; $('dlg').showModal(); $('cName').focus(); });
+$('cCancel').addEventListener('click', () => $('dlg').close());
+$('clientForm').addEventListener('submit', async e => {
+  e.preventDefault(); const name = $('cName').value.trim(); if (!name) return;
+  try { const c = await api('saveClient', { client: { id: uid(), name, notes: $('cNotes').value.trim() } }); $('dlg').close(); st.clients.push(c); openClient(c.id); }
+  catch (err) { alert(err.message); }
+});
+
+/* ---------- client page ---------- */
+async function openClient(cid) {
+  if (!st.clients.length) { const d = await api('listClients'); st.clients = d.clients; st.reports = d.reports; }
+  st.client = st.clients.find(c => c.id === cid); if (!st.client) return loadHome();
+  st.report = null; show('clientView');
+  $('cvCrumb').textContent = st.client.name; $('cvTitle').textContent = st.client.name; $('cvNotes').textContent = st.client.notes || '';
+  const rs = st.reports.filter(r => r.client_id === cid).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  $('rlist').innerHTML = rs.length ? rs.map((r, i) => { const s = r.summary || {};
+    const res = s.obs ? Math.round((s.obs - s.open) / s.obs * 100) : 0, got = s.docs ? Math.round(s.received / s.docs * 100) : 0;
+    return `<div class="rc" style="animation-delay:${i * 40}ms"><div><h3>${esc(r.title || 'Review')}</h3><small>${esc(r.file_name || '')} · saved ${esc(fmtDate(r.updated_at || r.created_at))} · <span class="pill ${r.mode === 'ai' ? 'ai' : 'ok'}">${r.mode === 'ai' ? 'ChatGPT' : 'Local'}</span></small></div>
+      <div class="k">Net ${s.net < 0 ? 'loss' : 'profit'}<b>${E.fmt(Math.abs(s.net || 0))}</b></div>
+      <div class="k">Observations<b>${s.open || 0} open of ${s.obs || 0}</b><div class="prog"><i data-w="${res}"></i></div></div>
+      <div class="k">Documents<b>${s.received || 0} of ${s.docs || 0} received</b><div class="prog"><i data-w="${got}"></i></div></div>
+      <div class="acts"><button class="btn primary" data-open="${esc(r.id)}">Open</button><button class="btn ghost" data-del="${esc(r.id)}" aria-label="Delete review">✕</button></div></div>`; }).join('')
+    : `<div class="empty"><h3>No reviews yet</h3>Upload this client's General Ledger to create the first review.<div style="margin-top:14px"><button class="btn primary" onclick="document.getElementById('newReview').click()">New review</button></div></div>`;
+  requestAnimationFrame(() => document.querySelectorAll('#rlist .prog i').forEach(i => i.style.width = i.dataset.w + '%'));
+  // trend across reviews
+  const tr = [...rs].reverse(); $('trendBox').classList.toggle('hidden', tr.length < 2);
+  if (st.charts.trend) st.charts.trend.destroy();
+  if (tr.length >= 2) st.charts.trend = new Chart($('cTrend'), { type: 'line', data: { labels: tr.map(r => r.title.replace('Review ', '')), datasets: [
+    { label: 'Net income', data: tr.map(r => (r.summary || {}).net || 0), borderColor: '#7fe0c3', backgroundColor: '#7fe0c3', yAxisID: 'y', tension: .3 },
+    { label: 'Open observations', data: tr.map(r => (r.summary || {}).open || 0), borderColor: '#ff8fa3', backgroundColor: '#ff8fa3', yAxisID: 'y1', tension: .3 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { labels: { color: '#d9cce2' } } }, scales: { x: { ticks: { color: '#d9cce2' }, grid: { display: false } }, y: { ticks: { color: '#d9cce2', callback: v => '$' + Math.round(v / 1000) + 'k' }, grid: { color: 'rgba(255,255,255,.07)' } }, y1: { position: 'right', ticks: { color: '#d9cce2', precision: 0 }, grid: { display: false } } } } });
+}
+$('rlist').addEventListener('click', async e => {
+  const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
+  if (o) openReport(o.dataset.open);
+  if (d && confirm('Delete this review and its chat history? This cannot be undone.')) { await api('deleteReport', { id: d.dataset.del }); st.reports = st.reports.filter(r => r.id !== d.dataset.del); openClient(st.client.id); }
+});
+$('delClient').addEventListener('click', async () => {
+  if (!confirm(`Delete ${st.client.name} with all its reviews and chats? This cannot be undone.`)) return;
+  await api('deleteClient', { id: st.client.id }); st.clients = st.clients.filter(c => c.id !== st.client.id); st.reports = st.reports.filter(r => r.client_id !== st.client.id); loadHome();
+});
+$('newReview').addEventListener('click', () => {
+  show('upView'); $('upCrumb').textContent = st.client.name; $('upName').textContent = st.client.name; setMode(st.mode, true);
+  $('steps').classList.add('hidden'); $('chooseBtn').classList.remove('hidden'); $('dropTitle').textContent = 'Drop the General Ledger here'; $('dropSub').textContent = 'or click to choose a file'; $('err').textContent = '';
+});
 
 /* ---------- upload ---------- */
 const drop = $('drop');
@@ -787,59 +1018,99 @@ const drop = $('drop');
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) load(f); });
 $('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) load(f); e.target.value = ''; });
-const wait = ms => new Promise(r => setTimeout(r, ms));
 function setSteps(list, i) { $('steps').innerHTML = list.map((s, j) => `<li class="${j < i ? 'done' : j === i ? 'run' : ''}">${esc(s)}</li>`).join(''); }
-const STEPS = () => ['Reading workbook', 'Mapping accounts', 'Running review checks', ...(st.mode === 'ai' ? ['ChatGPT is writing the report'] : ['Writing the report']), 'Building the dashboard'];
-
+const STEPS = () => ['Reading workbook', 'Mapping accounts', 'Running review checks', ...(st.mode === 'ai' ? ['ChatGPT is writing the report'] : ['Writing the report']), 'Saving under this client'];
+async function readLedger(file) {
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+  let best = null;
+  for (const n of wb.SheetNames) { const r = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: null }); if (!best || r.length > best.length) best = r; }
+  return E.parse(best);
+}
+function fillPeriods(gl) {
+  const ms = [...new Set(gl.txns.map(t => t.m))].sort(), all = E.monthsBetween(ms[0], ms[ms.length - 1]);
+  const opt = all.map(m => `<option value="${m}">${E.mlabel(m)}</option>`).join('');
+  $('from').innerHTML = opt; $('to').innerHTML = opt;
+  return all;
+}
 async function load(file) {
   $('err').textContent = ''; $('steps').classList.remove('hidden'); $('chooseBtn').classList.add('hidden');
   $('dropTitle').textContent = file.name; $('dropSub').textContent = (file.size / 1024).toFixed(0) + ' KB';
   const S = STEPS();
   try {
-    setSteps(S, 0); await wait(250);
-    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
-    let best = null;
-    for (const n of wb.SheetNames) { const r = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: null }); if (!best || r.length > best.length) best = r; }
-    setSteps(S, 1); await wait(250);
-    st.gl = E.parse(best); st.fileKey = file.name + file.size + file.lastModified;
-    if (!$('client').value.trim()) $('client').value = st.gl.meta.company || '';
-    const ms = [...new Set(st.gl.txns.map(t => t.m))].sort();
-    const all = E.monthsBetween(ms[0], ms[ms.length - 1]);
-    const opt = all.map(m => `<option value="${m}">${E.mlabel(m)}</option>`).join('');
-    $('from').innerHTML = opt; $('to').innerHTML = opt; $('from').value = all[0];
-    const maxD = st.gl.txns.reduce((a, t) => t.date > a ? t.date : a, new Date(0));
+    setSteps(S, 0); await wait(200);
+    const gl = await readLedger(file);
+    setSteps(S, 1); await wait(200);
+    st.gl = gl; st.fileKey = file.name + file.size + file.lastModified;
+    const all = fillPeriods(gl); $('from').value = all[0];
+    const maxD = gl.txns.reduce((a, t) => t.date > a ? t.date : a, new Date(0));
     $('to').value = maxD.getDate() < 28 && all.length > 1 ? all[all.length - 2] : all[all.length - 1];
-    setSteps(S, 2); await wait(250);
+    st.report = { id: uid(), client_id: st.client.id, file_name: file.name, created_at: new Date().toISOString() }; st.glFor = st.report.id; st.chat = [];
+    setSteps(S, 2); await wait(200);
     await generate(S);
   } catch (e) { console.error(e); $('err').textContent = e.message || String(e); $('chooseBtn').classList.remove('hidden'); }
 }
-$('newBtn').addEventListener('click', () => { st.gl = null; $('modeNote').classList.remove('hidden'); $('dash').classList.add('hidden'); $('up').classList.remove('hidden'); $('steps').classList.add('hidden'); $('chooseBtn').classList.remove('hidden'); $('dropTitle').textContent = 'Drop the General Ledger here'; $('dropSub').textContent = 'or click to choose a file'; $('client').value = ''; $('err').textContent = ''; });
 ['from', 'to'].forEach(id => $(id).addEventListener('change', () => { if ($('from').value > $('to').value) $('to').value = $('from').value; generate(); }));
 
-/* ---------- generate (local text, then AI rewrite in AI mode) ---------- */
+/* ---------- generate the review (local text, then ChatGPT rewrite in AI mode) ---------- */
 const period = R => `${E.mlabel(R.from)} to ${E.mlabel(R.to)}`;
-const client = () => $('client').value.trim() || (st.gl && st.gl.meta.company) || 'Client';
+const client = () => (st.client && st.client.name) || (st.gl && st.gl.meta.company) || 'Client';
 async function generate(S) {
-  if (st.busy) return; st.busy = true;
+  if (st.busy || !st.gl) return; st.busy = true;
   const fromUpload = !!S; S = S || STEPS();
-  st.R = E.analyze(st.gl, { from: $('from').value, to: $('to').value });
-  prepare(st.R);
-  st.quick = localQuick(st.R); $('reqs').value = compileReqs();
-  st.written = 'local'; $('banner').classList.add('hidden');
-  const cacheKey = st.fileKey + '|' + st.R.from + '|' + st.R.to;
-  const showBusy = !fromUpload; // dashboard visible: show progress in the banner
-  if (st.mode === 'ai') {
-    if (fromUpload) setSteps(S, 3);
-    else { $('banner').classList.remove('hidden'); $('banner').textContent = 'ChatGPT is rewriting the report for the new period…'; }
-    const hit = st.cache[cacheKey];
-    if (hit) { applyAI(hit); st.written = 'ai'; }
-    else try { st.cache[cacheKey] = await aiWrite(n => { if (fromUpload) $('steps').lastElementChild.previousElementSibling.textContent = `ChatGPT is writing the report (${n})`; else $('banner').textContent = `ChatGPT is rewriting the report… ${n}`; }); applyAI(st.cache[cacheKey]); st.written = 'ai'; if (showBusy) $('banner').classList.add('hidden'); }
-    catch (e) { console.error(e); $('banner').classList.remove('hidden'); $('banner').textContent = `ChatGPT could not be reached (${e.message}). The report below uses the local text instead; switch modes to try again.`; }
-  } else if (fromUpload) { setSteps(S, 3); await wait(300); }
-  if (fromUpload) { setSteps(S, 4); await wait(250); }
-  $('up').classList.add('hidden'); $('dash').classList.remove('hidden'); $('modeNote').classList.add('hidden');
-  renderAll(); st.busy = false;
+  try {
+    st.R = E.analyze(st.gl, { from: $('from').value, to: $('to').value });
+    prepare(st.R); st.R.observations.forEach(o => o.status = 'Open');
+    st.quick = localQuick(st.R); st.reqs = reqsFromObs();
+    st.written = 'local'; $('banner').classList.add('hidden');
+    const key = st.fileKey + '|' + st.R.from + '|' + st.R.to;
+    if (st.mode === 'ai') {
+      if (fromUpload) setSteps(S, 3); else { $('banner').classList.remove('hidden'); $('banner').textContent = 'ChatGPT is rewriting the report for this period…'; }
+      const hit = st.cache[key];
+      if (hit) { applyAI(hit); st.written = 'ai'; }
+      else try { st.cache[key] = await aiWrite(n => { if (fromUpload) $('steps').children[3].textContent = `ChatGPT is writing the report (${n})`; else $('banner').textContent = `ChatGPT is rewriting the report… ${n}`; }); applyAI(st.cache[key]); st.written = 'ai'; if (!fromUpload) $('banner').classList.add('hidden'); }
+      catch (e) { console.error(e); $('banner').classList.remove('hidden'); $('banner').textContent = `ChatGPT could not be reached (${e.message}). The report uses the local text instead; switch modes to try again.`; }
+    } else if (fromUpload) { setSteps(S, 3); await wait(250); }
+    if (fromUpload) setSteps(S, 4);
+    await saveReport(true);
+    st.reports = st.reports.filter(r => r.id !== st.report.id); st.reports.unshift(listCols(st.report));
+    openDash();
+  } finally { st.busy = false; }
 }
+
+/* ---------- save / open a review ---------- */
+function summary() {
+  const o = st.R.observations.filter(x => x.include);
+  return { income: st.R.totIncome, expense: st.R.totExpense, net: st.R.net, obs: o.length, open: o.filter(x => x.status !== 'Resolved').length, openHigh: o.filter(x => x.status !== 'Resolved' && x.severity === 'High').length, docs: st.reqs.length, received: st.reqs.filter(r => r.received).length, tx: st.R.txCount };
+}
+function compactR() {
+  const { accounts, ...R } = st.R;
+  return { ...R, accounts: accounts.map(a => ({ name: a.name, cls: a.cls, opening: a.opening, total: a.total, end: a.end, count: a.count })),
+    observations: R.observations.map(o => ({ ...o, evidence: o.evidence && { ...o.evidence, rows: o.evidence.rows.slice(0, 20) }, evidence2: o.evidence2 && { ...o.evidence2, rows: o.evidence2.rows.slice(0, 12) } })) };
+}
+let saveT = null;
+function dirty() { $('saved').textContent = 'Unsaved'; clearTimeout(saveT); saveT = setTimeout(() => saveReport(), 1200); }
+async function saveReport(first) {
+  clearTimeout(saveT); $('saved').textContent = 'Saving…';
+  Object.assign(st.report, { title: `Review ${E.mlabel(st.R.from)}${st.R.from !== st.R.to ? ' – ' + E.mlabel(st.R.to) : ''}`, period_from: st.R.from, period_to: st.R.to, mode: st.written, summary: summary(), data: { R: compactR(), quick: st.quick, reqs: st.reqs, written: st.written } });
+  try { const saved = await api('saveReport', { report: st.report }); const i = st.reports.findIndex(r => r.id === st.report.id); if (i >= 0) st.reports[i] = saved; $('saved').textContent = 'Saved ✓'; }
+  catch (e) { $('saved').textContent = 'Not saved'; $('banner').classList.remove('hidden'); $('banner').textContent = 'Could not save: ' + e.message; if (first) throw e; }
+}
+async function openReport(id) {
+  const r = await api('getReport', { id }); if (!r) return;
+  st.report = r; st.R = r.data.R; st.quick = r.data.quick || {}; st.reqs = r.data.reqs || []; st.written = r.data.written || r.mode || 'local';
+  if (st.glFor !== id) st.gl = null;
+  if (st.gl) { fillPeriods(st.gl); $('from').value = st.R.from; $('to').value = st.R.to; }
+  st.chat = await api('listChat', { report_id: id }).catch(() => []);
+  openDash();
+}
+function openDash() {
+  show('dash'); $('banner').classList.add('hidden');
+  $('dCrumb').textContent = client(); $('dCrumb2').textContent = st.report.title || 'Review';
+  $('per').classList.toggle('hidden', !st.gl);
+  $('saved').textContent = 'Saved ✓';
+  renderAll(); switchTab('ov');
+}
+
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const strip = n => n.replace(/^\d+\s/, '');
 const FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -872,6 +1143,8 @@ function compileReqs() {
   for (const o of st.R.observations.filter(o => o.include)) for (const r of (o.reqs || [])) { if (seen.has(r.doc)) continue; seen.add(r.doc); out.push(r.doc + ' | ' + r.period); }
   return out.join('\n');
 }
+
+
 
 /* ---------- ChatGPT (through /api/chat; key stays on the server) ---------- */
 const RULES = `You are a senior bookkeeping reviewer at GATP Solutions writing an observation report for a NEW bookkeeping client.
@@ -910,7 +1183,7 @@ Write:
 - quick_view.sales, quick_view.top, quick_view.bank: 1-3 sentences each describing the Sales to profit, Top 5 expenses and Bank & Credit card charts, in the style "Total income for Jan–Oct 2026 is $981,199.63 and total expenses are $1,018,409.50, i.e. a net loss of $37,209.87 as per the current books." Use only the figures given.
 - client_requests: the final "Summary of documents & access requested" table. Merge and de-duplicate the draft list into short noun phrases, e.g. {"document":"Pathfinder Bank (Checking x3122) statements – or view-only access","period":"Sep – Nov 2026"}.
 Return ONLY JSON: {"quick_view":{"sales":"","top":"","bank":""},"client_requests":[{"document":"","period":""}]}`,
-    { client: client(), firm: FIRM, period: period(R), financials: { total_income: R.totIncome, total_expenses: R.totExpense, net: R.net, monthly: R.monthly.map(m => ({ month: m.label, income: m.income, expenses: m.expense })), top_expenses: R.topExp.slice(0, 5), bank_and_card_month_end: R.banks.map(b => ({ account: b.name, closing: b.end, credit_card: b.isCard })) }, draft_quick_view: st.quick, draft_requests: $('reqs').value.split('\n').filter(Boolean),
+    { client: client(), firm: FIRM, period: period(R), financials: { total_income: R.totIncome, total_expenses: R.totExpense, net: R.net, monthly: R.monthly.map(m => ({ month: m.label, income: m.income, expenses: m.expense })), top_expenses: R.topExp.slice(0, 5), bank_and_card_month_end: R.banks.map(b => ({ account: b.name, closing: b.end, credit_card: b.isCard })) }, draft_quick_view: st.quick, draft_requests: st.reqs.map(r => r.doc + ' | ' + r.period),
       observations: inc.map(o => { const a = result.obs[o.id] || o; return { area: o.area, label: o.label, request: a.request ?? o.request }; }) });
   result.sum = sum; return result;
 }
@@ -918,26 +1191,33 @@ function applyAI(res) {
   for (const o of st.R.observations) { const a = res.obs[o.id]; if (!a) continue; ['title', 'description', 'impact', 'recommendation', 'request'].forEach(k => { if (typeof a[k] === 'string') o[k] = a[k].trim(); }); if (/^(High|Medium|Low)$/.test(a.severity)) o.severity = a.severity; }
   const sum = res.sum || {};
   if (sum.quick_view) for (const k of ['sales', 'top', 'bank']) if (typeof sum.quick_view[k] === 'string' && sum.quick_view[k]) st.quick[k] = sum.quick_view[k];
-  if (Array.isArray(sum.client_requests) && sum.client_requests.length) $('reqs').value = sum.client_requests.map(r => typeof r === 'string' ? r : `${r.document || ''} | ${r.period || ''}`).filter(x => x.replace(/[|\s]/g, '')).join('\n');
+  if (Array.isArray(sum.client_requests) && sum.client_requests.length) st.reqs = sum.client_requests.map(r => typeof r === 'string' ? { doc: r.split('|')[0].trim(), period: (r.split('|')[1] || '').trim(), received: false } : { doc: String(r.document || ''), period: String(r.period || ''), received: false }).filter(r => r.doc);
 }
 
-/* ---------- render ---------- */
-function count(el, to, money) { const t0 = performance.now(); const f = now => { const p = Math.min(1, (now - t0) / 1000), v = to * (1 - Math.pow(1 - p, 3)); el.textContent = money ? E.fmt(v) : Math.round(v); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+
+
+/* ---------- render the review ---------- */
+function reqsFromObs() {
+  const seen = new Set(), out = [];
+  for (const o of st.R.observations.filter(o => o.include)) for (const r of (o.reqs || [])) { if (seen.has(r.doc)) continue; seen.add(r.doc); out.push({ doc: r.doc, period: r.period, received: false }); }
+  return out;
+}
 function renderAll() {
-  const R = st.R, c = s => R.observations.filter(x => x.severity === s).length;
+  const R = st.R, inc = R.observations.filter(o => o.include), c = s => inc.filter(x => x.severity === s).length;
   $('dTitle').textContent = client();
-  $('dSub').innerHTML = `${esc(period(R))} · ${R.txCount.toLocaleString()} transactions · <span class="badge ${st.written === 'ai' ? 'ai' : ''}">${st.written === 'ai' ? 'Written by ChatGPT' : 'Written locally'}</span>`;
+  $('dSub').innerHTML = `${esc(st.report.title || '')} · ${R.txCount.toLocaleString()} transactions · <span class="pill ${st.written === 'ai' ? 'ai' : 'ok'}">${st.written === 'ai' ? 'Written by ChatGPT' : 'Written locally'}</span>${st.gl ? '' : ' · <span class="pill">Saved review</span>'}`;
   $('kpis').innerHTML = `
    <div class="kpi"><span>Total income</span><b data-v="${R.totIncome}" data-m="1">$0</b></div>
    <div class="kpi"><span>Total expenses</span><b data-v="${R.totExpense}" data-m="1">$0</b></div>
    <div class="kpi"><span>Net ${R.net < 0 ? 'loss' : 'profit'}</span><b data-v="${R.net}" data-m="1" style="color:${R.net < 0 ? 'var(--rose)' : 'var(--mint)'}">$0</b></div>
-   <div class="kpi"><span>Observations</span><b data-v="${R.observations.length}">0</b><div class="pills"><span class="pill High">${c('High')} High</span><span class="pill Medium">${c('Medium')} Medium</span><span class="pill Low">${c('Low')} Low</span></div></div>`;
-  document.querySelectorAll('#kpis b[data-v]').forEach(b => count(b, +b.dataset.v, !!b.dataset.m));
-  $('obCount').textContent = '(' + R.observations.length + ')';
-  $('tSales').textContent = st.quick.sales; $('tTop').textContent = st.quick.top; $('tBank').textContent = st.quick.bank;
-  drawCharts(); renderFilters(); renderObs();
+   <div class="kpi"><span>Observations</span><b data-v="${inc.length}">0</b><div class="pills"><span class="pill High">${c('High')} High</span><span class="pill Medium">${c('Medium')} Medium</span><span class="pill Low">${c('Low')} Low</span></div></div>`;
+  document.querySelectorAll('#kpis b[data-v]').forEach(b => countUp(b, +b.dataset.v, !!b.dataset.m));
+  $('tSales').textContent = st.quick.sales || ''; $('tTop').textContent = st.quick.top || ''; $('tBank').textContent = st.quick.bank || '';
+  $('tVen').textContent = '(' + (R.vendors || []).length + ')';
+  drawCharts(); renderFilters(); renderObs(); renderVendors(); renderDocs(); renderChat(); renderLedNote();
 }
-document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); ['ov', 'ob', 'sm'].forEach(id => $(id).classList.toggle('hidden', id !== b.dataset.tab)); if (b.dataset.tab === 'ov') drawCharts(); });
+function switchTab(t) { document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === t)); ['ov', 'ob', 'vd', 'dc', 'ak'].forEach(id => $(id).classList.toggle('hidden', id !== t)); if (t === 'ov') drawCharts(); if (t === 'ak') { const m = $('msgs'); m.scrollTop = m.scrollHeight; } }
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) switchTab(b.dataset.tab); });
 
 const PAL = ['#ff8fa3', '#8f7aa8', '#7fe0c3', '#ffc876', '#8fb8ff', '#e0a3ff'];
 const PRINT = ['#C2456B', '#5B4A75', '#2F7D6D', '#C48A2C', '#4A6FB5', '#888888'];
@@ -956,43 +1236,184 @@ function chartCfg(kind, R, light) {
 }
 function drawCharts() { [['sales', 'cSales'], ['top', 'cTop'], ['bank', 'cBank'], ['area', 'cArea']].forEach(([k, id]) => { if (st.charts[k]) st.charts[k].destroy(); st.charts[k] = new Chart($(id), chartCfg(k, st.R)); }); }
 
+
+
 function renderFilters() {
   const areas = st.R.areaOrder.filter(a => st.R.observations.some(o => o.area === a));
   $('filters').innerHTML = ['All', 'High', 'Medium', 'Low'].map(v => `<button class="chip ${st.filter.sev === v ? 'on' : ''}" data-v="${v}">${v}</button>`).join('') +
+    `<select id="fStatus" aria-label="Status">${['All', 'Open', 'Resolved'].map(s => `<option ${st.filter.status === s ? 'selected' : ''} value="${s}">${s === 'All' ? 'Open & resolved' : s}</option>`).join('')}</select>` +
     `<select id="fArea" aria-label="Area"><option value="All">All areas</option>${areas.map(a => `<option ${st.filter.area === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select><input id="q" placeholder="Search" value="${esc(st.filter.q)}">`;
   $('fArea').addEventListener('change', e => { st.filter.area = e.target.value; renderObs(); });
+  $('fStatus').addEventListener('change', e => { st.filter.status = e.target.value; renderObs(); });
   $('q').addEventListener('input', e => { st.filter.q = e.target.value; renderObs(); });
 }
 $('filters').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; st.filter.sev = b.dataset.v; renderFilters(); renderObs(); });
 const isNum = v => /^-?\$[\d,]+\.\d\d$/.test(String(v));
 const tbl = ev => ev && ev.rows.length ? `<div class="tbl"><table><thead><tr>${ev.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${ev.rows.map(r => `<tr>${r.map(v => `<td class="${isNum(v) ? 'num' : ''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${ev.caption ? `<div class="cap">${esc(ev.caption)}</div>` : ''}` : '';
 function renderObs() {
-  const f = st.filter, q = f.q.toLowerCase(), num = {};
-  st.R.observations.filter(o => o.include).forEach((o, i) => num[o.id] = i + 1);
-  const list = st.R.observations.filter(o => (f.sev === 'All' || o.severity === f.sev) && (f.area === 'All' || o.area === f.area) && (!q || (o.title + o.description + o.account).toLowerCase().includes(q)));
+  const f = st.filter, q = f.q.toLowerCase(), num = {}, inc = st.R.observations.filter(o => o.include);
+  inc.forEach((o, i) => num[o.id] = i + 1);
+  const res = inc.filter(o => o.status === 'Resolved').length;
+  $('obProg').textContent = `${res} of ${inc.length} resolved`; $('obBar').style.width = (inc.length ? res / inc.length * 100 : 0) + '%';
+  $('tObs').textContent = `(${inc.length - res} open)`;
+  const list = st.R.observations.filter(o => (f.sev === 'All' || o.severity === f.sev) && (f.area === 'All' || o.area === f.area) && (f.status === 'All' || (o.status || 'Open') === f.status) && (!q || (o.title + o.description + o.account + o.label).toLowerCase().includes(q)));
   $('obList').innerHTML = list.map((o, i) => {
     const fld = (k, l) => `<div class="fld"><label>${l}</label><div class="ed" contenteditable="true" data-id="${o.id}" data-k="${k}">${esc(o[k])}</div></div>`;
-    return `<article class="ob ${o.severity} ${o.include ? '' : 'off'}" style="animation-delay:${Math.min(i, 10) * 30}ms">
-      <div class="obh" role="button" tabindex="0" aria-expanded="false"><span class="n">${num[o.id] || '–'}</span><span class="t"><b>${esc(o.title)}</b><small>${esc(o.area)} · ${esc(o.account)}</small></span><span class="pill ${o.severity}">${o.severity}</span><span class="ar">›</span></div>
-      <div class="obb">${fld('description', 'What we noticed')}
+    return `<article class="ob ${o.severity} ${o.include ? '' : 'off'} ${o.status === 'Resolved' ? 'done' : ''}" style="animation-delay:${Math.min(i, 10) * 30}ms">
+      <div class="obh" role="button" tabindex="0" aria-expanded="false"><span class="n">${num[o.id] || '–'}</span><span class="t"><b>${esc(o.title)}</b><small>${esc(o.area)} · ${esc(o.label || o.account)}</small></span>${o.status === 'Resolved' ? '<span class="pill ok">Resolved</span>' : ''}<span class="pill ${o.severity}">${o.severity}</span><span class="ar">›</span></div>
+      <div class="obb">${fld('description', 'Observation (printed in the report)')}
         <div class="fld"><label>Evidence from the General Ledger</label>${tbl(o.evidence)}${tbl(o.evidence2)}</div>
-        ${fld('impact', 'Impact')}${fld('recommendation', 'Next step')}${fld('request', 'Request to client')}
+        ${fld('request', 'Request to client')}${fld('recommendation', 'Next step (dashboard only)')}
         <div class="ctl"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-inc="${o.id}" ${o.include ? 'checked' : ''}> Include in report</label>
-        <select data-sev="${o.id}" aria-label="Priority">${['High', 'Medium', 'Low'].map(s => `<option ${s === o.severity ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div></article>`;
-  }).join('') || '<p class="modeNote">No observations match these filters.</p>';
+        <select data-sev="${o.id}" aria-label="Priority">${['High', 'Medium', 'Low'].map(s => `<option ${s === o.severity ? 'selected' : ''}>${s}</option>`).join('')}</select>
+        <select data-st="${o.id}" aria-label="Status">${['Open', 'Resolved'].map(s => `<option ${s === (o.status || 'Open') ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div></article>`;
+  }).join('') || '<p class="muted">No observations match these filters.</p>';
 }
 const obById = id => st.R.observations.find(o => o.id === id);
 $('obList').addEventListener('click', e => { const h = e.target.closest('.obh'); if (!h) return; h.parentElement.classList.toggle('open'); h.setAttribute('aria-expanded', h.parentElement.classList.contains('open')); });
 $('obList').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('obh')) { e.preventDefault(); e.target.click(); } });
-$('obList').addEventListener('input', e => { const d = e.target.dataset; if (d.k) obById(d.id)[d.k] = e.target.innerText.trim(); });
+$('obList').addEventListener('input', e => { const d = e.target.dataset; if (d.k) { obById(d.id)[d.k] = e.target.innerText.trim(); dirty(); } });
 $('obList').addEventListener('change', e => { const d = e.target.dataset;
-  if (d.inc) { obById(d.inc).include = e.target.checked; renderObs(); $('reqs').value = compileReqs(); }
-  if (d.sev) { obById(d.sev).severity = e.target.value; renderObs(); } });
+  if (d.inc) { obById(d.inc).include = e.target.checked; renderObs(); }
+  if (d.sev) { obById(d.sev).severity = e.target.value; renderObs(); }
+  if (d.st) { obById(d.st).status = e.target.value; renderObs(); }
+  dirty(); });
+
+/* ---------- vendors ---------- */
+function renderVendors() {
+  const V = st.R.vendors || [], q = $('vq').value.toLowerCase();
+  const multi = V.filter(v => v.accounts.length > 1).length;
+  $('venInfo').textContent = `${V.length} vendors · ${multi} used with more than one account (highlighted) · ${V.filter(v => v.contractor1099).length} possible 1099 contractors`;
+  const list = V.filter(v => !q || (v.name + ' ' + v.accounts.map(a => a.name).join(' ')).toLowerCase().includes(q));
+  $('venTbl').innerHTML = `<thead><tr><th>Vendor</th><th>Accounts used</th><th>Txns</th><th style="text-align:right">Total spent</th><th>First</th><th>Last</th><th>Flags</th></tr></thead><tbody>${list.map(v => `<tr class="${v.accounts.length > 1 ? 'hl' : ''}"><td><b>${esc(v.name)}</b></td><td>${v.accounts.map(a => esc(a.name)).join('<br>')}</td><td class="num">${v.count}</td><td class="num">${esc(E.fmt(v.total))}</td><td>${esc(v.first)}</td><td>${esc(v.last)}</td><td>${v.accounts.length > 1 ? '<span class="pill Medium">Multiple accounts</span> ' : ''}${v.contractor1099 ? '<span class="pill High">1099</span> ' : ''}${v.variants.length ? `<span class="pill Low" title="${esc(v.variants.join(', '))}">Similar name</span>` : ''}</td></tr>`).join('')}</tbody>`;
+}
+$('vq').addEventListener('input', renderVendors);
+$('venBtn').addEventListener('click', () => {
+  const V = st.R.vendors || [], R = st.R, cl = client();
+  const head = { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '1F3A5F' } }, alignment: { vertical: 'center', wrapText: true }, border: { bottom: { style: 'thin', color: { rgb: '1F3A5F' } } } };
+  const yel = { fill: { fgColor: { rgb: 'FFF2CC' } } }, line = { border: { bottom: { style: 'thin', color: { rgb: 'E5E5E5' } } } };
+  const cols = ['Vendor', 'Accounts used', 'No. of accounts', 'Transactions', 'Total spent', 'First transaction', 'Last transaction', '1099 contractor', 'Similar names in the books'];
+  const rows = V.map(v => [v.name, v.accounts.map(a => `${a.name} (${E.fmt(a.amount)})`).join('\n'), v.accounts.length, v.count, v.total, v.first, v.last, v.contractor1099 ? 'Yes – collect W-9' : '', v.variants.join(', ')]);
+  const ws = XLSX.utils.aoa_to_sheet([[`${cl} – Vendor List (${E.mlabel(R.from)} to ${E.mlabel(R.to)})`], ['Payees with more than one account are highlighted. Prepared by ' + FIRM + '.'], [], cols, ...rows]);
+  ws['A1'].s = { font: { bold: true, sz: 14 } }; ws['A2'].s = { font: { italic: true, color: { rgb: '666666' } } };
+  cols.forEach((_, c) => { const a = XLSX.utils.encode_cell({ r: 3, c }); ws[a].s = head; });
+  rows.forEach((r, i) => r.forEach((_, c) => { const a = XLSX.utils.encode_cell({ r: 4 + i, c }); if (!ws[a]) return; ws[a].s = { ...(V[i].accounts.length > 1 ? yel : {}), ...line, alignment: { vertical: 'top', wrapText: c === 1 || c === 8 } }; if (c === 4) ws[a].z = '$#,##0.00'; }));
+  ws['!cols'] = [{ wch: 34 }, { wch: 52 }, { wch: 10 }, { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 18 }, { wch: 32 }];
+  ws['!autofilter'] = { ref: `A4:I${4 + rows.length}` };
+  const ws2 = XLSX.utils.aoa_to_sheet([['Vendor', 'Account', 'Amount'], ...V.flatMap(v => v.accounts.map(a => [v.name, a.name, a.amount]))]);
+  ['A1', 'B1', 'C1'].forEach(a => ws2[a].s = head); ws2['!cols'] = [{ wch: 34 }, { wch: 40 }, { wch: 14 }];
+  Object.keys(ws2).forEach(k => { if (/^C\d+$/.test(k) && k !== 'C1') ws2[k].z = '$#,##0.00'; });
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Vendor List'); XLSX.utils.book_append_sheet(wb, ws2, 'Vendor by account');
+  save(new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${safe(cl)} Vendor List ${R.to.slice(0, 4)}.xlsx`);
+});
+
+/* ---------- documents tracker ---------- */
+function renderDocs() {
+  const got = st.reqs.filter(r => r.received).length;
+  $('dcProg').textContent = `${got} of ${st.reqs.length} received`; $('dcBar').style.width = (st.reqs.length ? got / st.reqs.length * 100 : 0) + '%';
+  $('tDoc').textContent = `(${got}/${st.reqs.length})`;
+  $('docs').innerHTML = st.reqs.map((r, i) => `<div class="dr ${r.received ? 'got' : ''}"><input type="checkbox" data-i="${i}" data-f="received" ${r.received ? 'checked' : ''} aria-label="Received"><input value="${esc(r.doc)}" data-i="${i}" data-f="doc" aria-label="Document"><input class="pp" value="${esc(r.period)}" data-i="${i}" data-f="period" aria-label="Period"><button class="x" data-rm="${i}" aria-label="Remove">✕</button></div>`).join('') || '<p class="muted">No documents requested yet.</p>';
+}
+$('docs').addEventListener('input', e => { const d = e.target.dataset; if (d.f && d.f !== 'received') { st.reqs[+d.i][d.f] = e.target.value; dirty(); } });
+$('docs').addEventListener('change', e => { const d = e.target.dataset; if (d.f === 'received') { st.reqs[+d.i].received = e.target.checked; renderDocs(); dirty(); } });
+$('docs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { st.reqs.splice(+b.dataset.rm, 1); renderDocs(); dirty(); } });
+$('addDoc').addEventListener('click', () => { st.reqs.push({ doc: '', period: '', received: false }); renderDocs(); $('docs').lastElementChild.querySelector('[data-f=doc]').focus(); });
+
+/* ---------- Ask the ledger (chat) ---------- */
+const md = t => { const lines = esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split('\n'); let h = '', ul = false;
+  for (const l of lines) { const m = l.match(/^\s*(?:[-•*]|\d+[.)])\s+(.*)/); if (m) { if (!ul) { h += '<ul>'; ul = true; } h += `<li>${m[1]}</li>`; } else { if (ul) { h += '</ul>'; ul = false; } if (l.trim()) h += `<p style="margin:4px 0">${l}</p>`; } }
+  return h + (ul ? '</ul>' : ''); };
+function renderChat() {
+  $('msgs').innerHTML = st.chat.length ? st.chat.map(m => `<div class="msg ${m.role === 'user' ? 'user' : 'assistant'}">${m.role === 'user' ? esc(m.content) : md(m.content)}</div>`).join('') : `<div class="msg assistant">Hi! Ask me anything about ${esc(client())}'s ledger: vendors, accounts, months, specific transactions or the observations. The conversation is saved with this review.</div>`;
+  const V = (st.R.vendors || []).slice().sort((a, b) => b.total - a.total);
+  const qs = ['What are the top 5 vendors by total spend?', V[0] ? `Show all payments to ${V[0].name}` : null, 'Which months had a net loss?', 'Summarise the high-priority observations in plain English', 'Which documents are still pending?'].filter(Boolean);
+  $('sugg').innerHTML = qs.map(q => `<button type="button">${esc(q)}</button>`).join('');
+  const m = $('msgs'); m.scrollTop = m.scrollHeight;
+}
+function renderLedNote() {
+  if (!st.R) return;
+  const ai = st.mode === 'ai';
+  $('askIn').disabled = !ai; $('askBtn').disabled = !ai;
+  $('ledNote').innerHTML = !ai ? '<span>The chat uses ChatGPT. Switch to <b>Use AI</b> at the top to ask questions.</span>'
+    : st.gl ? '<span class="pill ok">Ledger loaded</span><span>Questions can go down to individual transactions. Only the small lookup results are sent to ChatGPT, never the file.</span>'
+    : '<span class="pill">Summary only</span><span>Saved reviews keep summaries, not the ledger file (to save storage). For transaction-level questions, attach the ledger again:</span><button class="btn" id="attachLed" type="button">Attach ledger</button>';
+  const a = $('attachLed'); if (a) a.addEventListener('click', () => $('ledFile').click());
+}
+$('ledFile').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { st.gl = await readLedger(f); st.glFor = st.report.id; st.fileKey = f.name + f.size + f.lastModified; fillPeriods(st.gl); $('from').value = st.R.from; $('to').value = st.R.to; $('per').classList.remove('hidden'); renderLedNote(); renderAll(); switchTab('ak'); } catch (err) { alert(err.message); } });
+$('sugg').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !$('askIn').disabled) { $('askIn').value = b.textContent; $('askForm').requestSubmit(); } });
+function facts() {
+  const R = st.R;
+  return { client: client(), period: period(R), totals: { income: R.totIncome, expenses: R.totExpense, net: R.net, transactions: R.txCount },
+    monthly: R.monthly.map(m => [m.label, m.income, m.expense, m.net]),
+    accounts: R.accounts.map(a => [a.name, a.cls, a.opening, a.total, a.end, a.count]),
+    top_vendors: (R.vendors || []).slice().sort((a, b) => b.total - a.total).slice(0, 40).map(v => [v.name, v.total, v.count, v.accounts.map(a => a.name).join('; ')]),
+    observations: R.observations.filter(o => o.include).map((o, i) => [i + 1, o.area, o.label, o.title, o.severity, o.status || 'Open']),
+    documents: st.reqs.map(r => [r.doc, r.period, r.received ? 'received' : 'pending']), ledger_loaded: !!st.gl };
+}
+function runQuery(q) {
+  const lo = s => String(s || '').toLowerCase();
+  const from = (q.from || st.R.from).slice(0, 10), to = (q.to || st.R.to).slice(0, 10);
+  const inRange = t => { const d = t.date.getFullYear() + '-' + String(t.date.getMonth() + 1).padStart(2, '0') + '-' + String(t.date.getDate()).padStart(2, '0'); return d.slice(0, from.length) >= from && d.slice(0, to.length) <= to; };
+  let t = st.gl.txns.filter(x => inRange(x) && x.amount !== 0);
+  const cls = x => (st.gl.accounts.get(x.acct) || {}).cls;
+  const ac = q.account_class || (!q.account && (q.name || q.text) ? 'pnl' : 'all'); // a transaction shows on every account it touches: default vendor/keyword lookups to P&L accounts to avoid double counting
+  if (ac === 'expense') t = t.filter(x => cls(x) === 'Expense' || cls(x) === 'COGS');
+  else if (ac === 'income') t = t.filter(x => cls(x) === 'Income');
+  else if (ac === 'pnl') t = t.filter(x => ['Expense', 'COGS', 'Income'].includes(cls(x)));
+  else if (ac === 'bank') t = t.filter(x => { const a = st.gl.accounts.get(x.acct) || {}; return a.isBank || a.isCard; });
+  else if (ac === 'balance_sheet') t = t.filter(x => ['Asset', 'Liability', 'Equity'].includes(cls(x)));
+  if (q.account) t = t.filter(x => lo(x.acct).includes(lo(q.account)));
+  if (q.name) t = t.filter(x => lo(x.name).includes(lo(q.name)));
+  if (q.text) t = t.filter(x => (lo(x.memo) + ' ' + lo(x.name) + ' ' + lo(x.num)).includes(lo(q.text)));
+  if (q.type) t = t.filter(x => lo(x.type).includes(lo(q.type)));
+  if (q.min != null) t = t.filter(x => Math.abs(x.amount) >= +q.min);
+  if (q.max != null) t = t.filter(x => Math.abs(x.amount) <= +q.max);
+  const total = t.reduce((a, x) => a + x.amount, 0), out = { query: { ...q, account_class: ac }, count: t.length, total: Math.round(total * 100) / 100 };
+  const ba = new Map(); t.forEach(x => { const v = ba.get(x.acct) || { account: x.acct, count: 0, total: 0 }; v.count++; v.total += x.amount; ba.set(x.acct, v); });
+  out.by_account = [...ba.values()].map(v => ({ ...v, total: Math.round(v.total * 100) / 100 })).sort((a, b) => Math.abs(b.total) - Math.abs(a.total)).slice(0, 10);
+  const g = q.group_by;
+  if (g && g !== 'none') {
+    const key = x => g === 'month' ? E.mlabel(x.m) : g === 'account' ? x.acct : g === 'name' ? (x.name || '(no name)') : x.type;
+    const m = new Map(); t.forEach(x => { const k = key(x); const v = m.get(k) || { key: k, count: 0, total: 0 }; v.count++; v.total += x.amount; m.set(k, v); });
+    out.groups = [...m.values()].map(v => ({ ...v, total: Math.round(v.total * 100) / 100 })).sort((a, b) => g === 'month' ? 0 : Math.abs(b.total) - Math.abs(a.total)).slice(0, 40);
+  } else {
+    const s = q.sort || 'date_asc';
+    t.sort((a, b) => s === 'amount_desc' ? Math.abs(b.amount) - Math.abs(a.amount) : s === 'amount_asc' ? Math.abs(a.amount) - Math.abs(b.amount) : s === 'date_desc' ? b.date - a.date : a.date - b.date);
+    out.rows = t.slice(0, Math.min(+q.limit || 25, 40)).map(x => [x.date.toLocaleDateString('en-US'), x.acct, x.type, x.num, x.name, (x.memo || '').slice(0, 60), x.amount]);
+  }
+  return out;
+}
+const CHAT_RULES = `You are the GATP Solutions bookkeeping assistant answering questions about one client's General Ledger review. Be accurate, concise and friendly. Use only the data provided; if something is not in it, say so. Quote exact dollar amounts. Prefer short paragraphs and "- " bullet lists; no tables. Amount signs follow the account: income and expense amounts are positive when they increase; bank deposits are positive and payments negative; liabilities positive when they increase.`;
+$('askForm').addEventListener('submit', async e => {
+  e.preventDefault(); const q = $('askIn').value.trim(); if (!q || st.mode !== 'ai') return;
+  $('askIn').value = ''; $('askBtn').disabled = true;
+  st.chat.push({ role: 'user', content: q }); renderChat(); api('addChat', { report_id: st.report.id, role: 'user', content: q }).catch(() => {});
+  const think = document.createElement('div'); think.className = 'msg assistant think'; think.textContent = 'Looking into the ledger'; $('msgs').appendChild(think); $('msgs').scrollTop = 1e9;
+  let answer;
+  try {
+    const F = facts(), hist = st.chat.slice(-7, -1).map(m => ({ role: m.role, content: m.content.slice(0, 600) }));
+    const plan = await callAI(CHAT_RULES + `
+You receive FACTS (summary of the review) and the conversation so far. Either answer straight from FACTS, or ask for ledger lookups when the question needs transaction detail that FACTS does not contain and FACTS.ledger_loaded is true.
+Each transaction appears on every account it touches (a bill shows on the expense account and on Accounts Payable, its payment on A/P and the bank), so choose account_class carefully: "expense", "income", "pnl" (default for name/text lookups), "bank" (bank and card registers), "balance_sheet" or "all".
+Lookup fields (all optional): account_class, account, name, text (searches memo, name and number), type, from and to (YYYY-MM or YYYY-MM-DD), min and max (absolute amount), group_by ("none","month","account","name","type"), sort ("date_asc","date_desc","amount_desc","amount_asc"), limit (max 40).
+If ledger_loaded is false and transaction detail is needed, answer from FACTS and suggest attaching the ledger.
+Return ONLY JSON, either {"answer":"..."} or {"lookups":[{...}]} with at most 3 lookups.`, { question: q, history: hist, FACTS: F });
+    if (Array.isArray(plan.lookups) && plan.lookups.length && st.gl) {
+      think.textContent = 'Checking the transactions';
+      const results = plan.lookups.slice(0, 3).map(runQuery);
+      const fin = await callAI(CHAT_RULES + `\nAnswer the question using the LOOKUP RESULTS (computed from the full ledger) and the totals. Mention when a list is cut short. Return ONLY JSON: {"answer":"..."}`,
+        { question: q, history: hist, client: F.client, period: F.period, totals: F.totals, LOOKUP_RESULTS: results });
+      answer = fin.answer;
+    } else answer = plan.answer || 'Sorry, I could not find an answer in this review.';
+  } catch (err) { answer = 'Sorry, ChatGPT could not be reached: ' + err.message; }
+  think.remove();
+  st.chat.push({ role: 'assistant', content: String(answer) }); renderChat(); api('addChat', { report_id: st.report.id, role: 'assistant', content: String(answer) }).catch(() => {});
+  $('askBtn').disabled = false; $('askIn').focus();
+});
 
 /* ---------- Word report ---------- */
 function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
 const safe = s => (s || 'Client').replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
-/* ---- print charts in the style of the GATP reports (white, line/bar, title inside) ---- */
 function printChart(kind, w, h) {
   const R = st.R, c = document.createElement('canvas'); c.width = w; c.height = h; c.style.cssText = `width:${w}px;height:${h}px`;
   const lab = R.months.map(m => E.mlabel(m).slice(0, 3) + " '" + m.slice(2, 4));
@@ -1073,6 +1494,7 @@ function evImage(o, ev, second) {
   return { data: b64(c.toDataURL('image/png')), w: W, h: H };
 }
 
+
 $('docBtn').addEventListener('click', async () => {
   const btn = $('docBtn'); btn.disabled = true; btn.textContent = 'Building…';
   try { const n = await buildDoc(); btn.textContent = `Downloaded · ${n} observations`; setTimeout(() => btn.textContent = 'Download report', 2500); }
@@ -1106,7 +1528,7 @@ async function buildDoc() {
     if (o.request) kids.push(p([run('Request', { bold: true, size: 22 }), run(': ' + o.request, { size: 22 })], { indent: { left: 500 } }));
   }
 
-  const reqs = $('reqs').value.split('\n').map(s => s.trim()).filter(Boolean).map(l => { const [d, ...r] = l.split('|'); return [d.trim(), r.join('|').trim()]; });
+  const reqs = st.reqs.filter(r => r.doc.trim()).map(r => [r.doc, r.period]);
   if (reqs.length) {
     kids.push(h('Summary of documents & access requested', 30, 320));
     const bd = { style: BorderStyle.SINGLE, size: 4, color: '000000' }, B = { top: bd, bottom: bd, left: bd, right: bd };
@@ -1123,15 +1545,7 @@ async function buildDoc() {
   return n;
 }
 
-$('xlsBtn').addEventListener('click', () => {
-  const R = st.R, wb = XLSX.utils.book_new(), inc = R.observations.filter(o => o.include);
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['#', 'Area', 'Account', 'Priority', 'Observation', 'Details', 'Impact', 'Next step', 'Request'], ...inc.map((o, i) => [i + 1, o.area, o.account, o.severity, o.title, o.description, o.impact, o.recommendation, o.request])]), 'Observations');
-  const ev = [];
-  inc.forEach((o, i) => [o.evidence, o.evidence2].filter(Boolean).forEach(e => { ev.push([`#${i + 1} ${o.title}`]); ev.push(e.columns); e.rows.forEach(r => ev.push(r)); ev.push([]); }));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ev), 'Evidence');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Account', 'Type', 'Area', 'Opening', 'Period activity', 'Closing', 'Transactions'], ...R.accounts.map(a => [a.name, a.cls, a.area, a.opening, a.total, a.end, a.count])]), 'Accounts');
-  save(new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${safe(client())} Evidence ${R.from} to ${R.to}.xlsx`);
-});
+
 }
 </script>
 </body>
