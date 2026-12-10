@@ -13,7 +13,7 @@ export default async function handler(req, res) {
 
   // Optional team password, so strangers who find the URL cannot spend your OpenAI credit.
   const pass = process.env.APP_PASSWORD;
-  if (pass && req.headers['x-app-password'] !== pass) {
+  if (!pass || req.headers['x-app-password'] !== pass) {
     return res.status(401).json({ error: { message: 'Wrong or missing team password.' } });
   }
 
@@ -24,8 +24,8 @@ export default async function handler(req, res) {
     return res.status(413).json({ error: { message: 'The report data is too large. Untick some observations and try again.' } });
   }
 
-  // OPENAI_MODEL, if set, always wins; otherwise the dashboard's choice, then a default.
-  const model = process.env.OPENAI_MODEL || body.model || 'gpt-4o-mini';
+  // The model is chosen only on the server.
+  const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
 
   try {
     const r = await fetch('https://api.openai.com/v1/chat/completions', {

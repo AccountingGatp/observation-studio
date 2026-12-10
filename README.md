@@ -1,38 +1,33 @@
-# Observation Studio
+# Observation Studio · GATP Solutions
 
-Upload a QuickBooks General Ledger export and get an animated review dashboard, ranked observations with GL evidence, a ChatGPT-written client report (Word) and an evidence workbook (Excel).
+Sign in, choose **Use AI** or **Use local**, upload a QuickBooks General Ledger, and download a client-ready observation report (Word) plus an evidence workbook (Excel).
 
-## Structure
+- **Use AI**: the checks run in the browser, then ChatGPT (via `/api/chat`, key on the server) writes the executive summary and every observation.
+- **Use local**: the checks and the report text are produced in the browser from built-in templates. Nothing is sent to OpenAI.
+
+## Files
 
 ```
-public/index.html   the dashboard (parsing, checks, charts and exports run in the browser)
-api/chat.js         serverless function that calls OpenAI with the key from env vars
-vercel.json         serves /public, gives the function up to 60 s
+public/index.html   login, dashboard, checks, charts, Word/Excel export
+api/login.js        checks the team password (APP_PASSWORD)
+api/chat.js         calls OpenAI with OPENAI_API_KEY (requires the team password)
+vercel.json         serves /public, gives functions up to 60 s
 ```
 
-## Deploy on Vercel
+## Environment variables (Vercel → Settings → Environment Variables)
 
-1. Push this folder to a GitHub repository.
-2. In Vercel: **Add New → Project**, import the repo. Framework preset: **Other**. No build command needed.
-3. **Settings → Environment Variables**, add:
-   | Name | Value | Required |
-   |---|---|---|
-   | `OPENAI_API_KEY` | your OpenAI key | yes |
-   | `APP_PASSWORD` | a team password | recommended |
-   | `OPENAI_MODEL` | e.g. `gpt-4o-mini` | optional |
-4. Deploy (or **Redeploy** after changing env vars, since they apply to new deployments only).
+| Name | Required | Notes |
+|---|---|---|
+| `OPENAI_API_KEY` | yes (for Use AI) | your OpenAI key |
+| `APP_PASSWORD` | yes | the login password for your team |
+| `OPENAI_MODEL` | no | defaults to `gpt-4o-mini` |
 
-Open the site, drop in a General Ledger, enter the team password in the ChatGPT panel and click **Write report with ChatGPT**.
+After adding or changing variables, click **Redeploy**.
 
 ## Local testing
 
 ```
 npm i -g vercel
-cp .env.example .env.local   # fill in your key
+cp .env.example .env.local   # fill in values
 vercel dev
 ```
-
-## Notes
-
-- The ledger file itself never leaves the browser. Only the summary figures and the observations (with up to 8 evidence rows each) are sent to `/api/chat`, then to OpenAI.
-- If the request times out on large ledgers, raise `maxDuration` in `vercel.json` (your Vercel plan sets the ceiling), or untick low-priority observations before sending.

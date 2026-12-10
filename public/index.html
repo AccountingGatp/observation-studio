@@ -3,235 +3,236 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Observation Studio</title>
+<title>Observation Studio · GATP Solutions</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a calm night-shift review desk; precise, polite, client-ready.
-   IDEA: a ledger being scanned line by line, turning into a finished observation report.
-   PICTURE: the live dashboard itself; animated charts and observation cards built from the uploaded GL.
-   COLOUR and TYPE: plum-black ground, white ink, rose accent, dusk support; Inter Tight light display + Inter.
-   LAYOUT: upload desk first, then KPIs + charts, AI writer, observations, export bar. */
-:root{--bg:#1a0f1f;--bg2:#24152b;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.1);--ink:#f6eff8;--mute:#b9a8c4;--rose:#ff8fa3;--dusk:#8f7aa8;--mint:#7fe0c3;--amber:#ffc876;--hi:#ff6b81;--med:#ffc876;--lo:#8fb8ff;color-scheme:dark}
+/* VOICE: calm review desk for GATP Solutions; precise and friendly.
+   IDEA: a ledger scanned line by line, becoming a finished observation report.
+   PICTURE: the working dashboard itself, with animated charts and observation cards.
+   COLOUR and TYPE: plum-black ground, white ink, rose accent, mint/amber/blue for status; Inter Tight + Inter.
+   LAYOUT: login, then one compact screen: mode switch, upload, tabbed dashboard. */
+:root{--bg:#1a0f1f;--bg2:#221429;--card:rgba(255,255,255,.05);--line:rgba(255,255,255,.1);--ink:#f6eff8;--mute:#b9a8c4;--rose:#ff8fa3;--dusk:#8f7aa8;--mint:#7fe0c3;--hi:#ff6b81;--med:#ffc876;--lo:#8fb8ff;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:80px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.08;text-wrap:balance}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
 button,input,select,textarea{font:inherit;color:inherit}
-.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;transition:transform .15s,background .2s,border-color .2s;display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.btn{min-height:42px;padding:9px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:500;transition:transform .15s,border-color .2s;white-space:nowrap}
 .btn:hover{transform:translateY(-1px);border-color:rgba(255,143,163,.5)}
 .btn.primary{background:linear-gradient(135deg,#ff8fa3,#d66b9a);color:#1a0f1f;border:0;font-weight:600}
 .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
 :focus-visible{outline:2px solid var(--rose);outline-offset:2px}
-input,select,textarea{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px;width:100%}
-label{font-size:13px;color:var(--mute);display:block;margin-bottom:6px}
-.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}.reveal.in{opacity:1;transform:none}
+input,select,textarea{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:42px;font-size:16px;width:100%}
+label{font-size:13px;color:var(--mute);display:block;margin-bottom:5px}
 .hidden{display:none!important}
+.orb{position:fixed;border-radius:50%;filter:blur(80px);opacity:.45;animation:float 18s ease-in-out infinite;pointer-events:none;z-index:0}
+.orb.a{width:520px;height:520px;background:#7a3b6e;top:-180px;right:-140px}.orb.b{width:460px;height:460px;background:#3b2d6e;bottom:-200px;left:-160px;animation-delay:-7s}
+@keyframes float{50%{transform:translate(-40px,30px) scale(1.08)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div class="orb a"></div><div class="orb b"></div>
 
 <style>
-.top{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(26,15,31,.72);border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;align-items:center;gap:14px;padding:12px max(5vw,16px);flex-wrap:wrap}
-.logo{display:flex;align-items:center;gap:10px;font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:500;font-size:19px}
-.logo svg{width:30px;height:30px}
-.top nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
-.top nav a{color:var(--mute);text-decoration:none;padding:8px 12px;border-radius:10px;font-size:14px}
-.top nav a:hover{color:var(--ink);background:var(--card)}
+.login{position:relative;z-index:1;min-height:100vh;display:grid;place-items:center;padding:24px}
+.lcard{width:min(400px,100%);padding:34px 30px;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border:1px solid var(--line);box-shadow:0 40px 90px -40px rgba(0,0,0,.7);animation:rise .6s ease both}
+.lcard .logo{margin-bottom:22px}
+.lcard h1{font-weight:300;font-size:30px;margin-bottom:6px}
+.lcard p{color:var(--mute);margin:0 0 22px}
+.lcard .btn{width:100%;margin-top:14px}
+.lerr{color:var(--hi);font-size:14px;min-height:20px;margin-top:10px}
+.logo{display:flex;align-items:center;gap:10px;font-family:"Inter Tight",Inter,sans-serif;font-weight:500;font-size:18px}
+.logo svg{width:30px;height:30px;flex:none}
+.logo small{font:500 12px Inter,sans-serif;color:var(--mute);display:block}
 </style>
-<header class="top"><div class="wrap">
-  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="20" height="24" rx="4" fill="#8f7aa8" opacity=".55"/><rect x="7" y="9" width="12" height="2" rx="1" fill="#f6eff8"/><rect x="7" y="14" width="9" height="2" rx="1" fill="#f6eff8"/><rect x="7" y="19" width="11" height="2" rx="1" fill="#f6eff8"/><circle cx="23" cy="21" r="6" fill="none" stroke="#ff8fa3" stroke-width="2.5"/><path d="M27.5 25.5 30 28" stroke="#ff8fa3" stroke-width="2.5" stroke-linecap="round"/></svg>Observation Studio <span style="font:500 13px Inter,sans-serif;color:var(--mute);margin-left:4px">by GATP Solutions</span></div>
-  <nav id="nav" class="hidden"><a href="#dash">Quick view</a><a href="#ai">ChatGPT writer</a><a href="#obs">Observations</a><a href="#export">Export</a></nav>
-</div></header>
-
-<style>
-.hero{position:relative;overflow:hidden;min-height:calc(100vh - 64px);display:flex;flex-direction:column;justify-content:center}
-.orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;animation:float 16s ease-in-out infinite;pointer-events:none}
-.orb.a{width:520px;height:520px;background:#7a3b6e;top:-140px;right:-100px}.orb.b{width:460px;height:460px;background:#3b2d6e;bottom:-180px;left:-120px;animation-delay:-6s}
-@keyframes float{50%{transform:translate(-40px,30px) scale(1.08)}}
-.hero .wrap{position:relative;width:100%;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
-.hero h1{font-weight:300;font-size:clamp(34px,4.6vw,56px)}
-.hero h1 b{font-weight:700}
-.hero p{color:var(--mute);max-width:54ch;font-size:17px}
-.drop{position:relative;border:1.5px dashed rgba(255,143,163,.45);border-radius:24px;padding:32px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));text-align:center;cursor:pointer;transition:border-color .2s,background .2s,transform .2s;min-height:360px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(0,0,0,.6)}
-.drop:hover{border-color:var(--rose);transform:translateY(-2px)}
-.drop.over{border-color:var(--rose);background:rgba(255,143,163,.08)}
-.sheet{width:min(300px,85%);height:140px;position:relative;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line);overflow:hidden}
-.sheet i{position:absolute;left:14px;right:14px;height:7px;border-radius:4px;background:rgba(246,239,248,.16)}
-.sheet .scan{position:absolute;left:0;right:0;height:30px;background:linear-gradient(180deg,transparent,rgba(255,143,163,.35),transparent);animation:scan 2.6s ease-in-out infinite}
-@keyframes scan{0%{top:-30px}100%{top:140px}}
-.drop strong{font-size:19px;font-family:"Inter Tight",Inter,sans-serif;font-weight:500}
-.drop small{color:var(--mute);font-size:14px}
-.choose{margin-top:4px;pointer-events:none}
-.steps{list-style:none;padding:0;margin:8px 0 0;text-align:left;width:min(320px,100%)}
-.steps li{padding:6px 0;color:var(--mute);display:flex;gap:10px;align-items:center;font-size:15px}
-.steps li::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--dusk);flex:none}
-.steps li.run{color:var(--ink)}.steps li.run::before{border-color:var(--rose);border-top-color:transparent;animation:spin .8s linear infinite}
-.steps li.done{color:var(--ink)}.steps li.done::before{background:var(--mint);border-color:var(--mint)}
-@keyframes spin{to{transform:rotate(360deg)}}
-.setup{margin-top:26px;max-width:440px}
-.err{color:var(--hi);font-size:14px}
-.hero .wrap.how{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:14px;margin-top:clamp(32px,6vh,64px)}
-.how div{padding:18px;border-radius:18px;background:var(--card);border:1px solid var(--line);opacity:0;animation:rise .7s ease forwards}
-.how div:nth-child(2){animation-delay:.12s}.how div:nth-child(3){animation-delay:.24s}.how div:nth-child(4){animation-delay:.36s}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.how b{display:block;font-family:"Inter Tight",Inter,sans-serif;font-weight:500;font-size:17px;margin:10px 0 4px}
-.how span{color:var(--mute);font-size:14px}
-.how svg{width:34px;height:34px}
-@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.hero .wrap.how{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:520px){.hero .wrap.how{grid-template-columns:1fr}}
-</style>
-<section class="band hero">
-  <div class="orb a"></div><div class="orb b"></div>
-  <div class="wrap">
-    <div>
-      <h1>Turn any General Ledger into a <b>client-ready observation report</b></h1>
-      <p>Drop in a QuickBooks General Ledger export. The studio reviews every account, flags issues with evidence from the ledger, ranks them by severity, and ChatGPT writes the report in GATP Solutions' polite, constructive tone, ready to download as a Word document.</p>
-      <div class="setup"><label for="client">Client name</label><input id="client" placeholder="Filled in from the ledger, or type it"></div>
-      </div>
-    <div>
-      <label class="drop" id="drop" for="file">
-        <div class="sheet" aria-hidden="true"><i style="top:14px"></i><i style="top:30px;right:60px"></i><i style="top:46px"></i><i style="top:62px;right:90px"></i><i style="top:78px"></i><i style="top:94px;right:40px"></i><div class="scan"></div></div>
-        <strong id="dropTitle">Drop the General Ledger here</strong>
-        <small id="dropSub">.xlsx, .xls or .csv · the file stays in your browser</small>
-        <span class="btn primary choose" id="chooseBtn">Choose file</span>
-        <ul class="steps hidden" id="steps"><li>Reading workbook</li><li>Mapping accounts</li><li>Running review checks</li><li>Building charts &amp; evidence</li></ul>
-        <div class="err" id="err"></div>
-      </label>
-      <input type="file" id="file" accept=".xlsx,.xls,.csv" class="hidden">
-    </div>
-  </div>
-  <div class="wrap how" id="how">
-    <div><svg viewBox="0 0 34 34" fill="none" stroke="#ff8fa3" stroke-width="2"><rect x="7" y="4" width="20" height="26" rx="4"/><path d="M17 11v10m-4-4 4 4 4-4" stroke-linecap="round"/></svg><b>Upload the ledger</b><span>Any QuickBooks General Ledger export, any client, any period.</span></div>
-    <div><svg viewBox="0 0 34 34" fill="none" stroke="#7fe0c3" stroke-width="2"><circle cx="15" cy="15" r="8"/><path d="m21 21 7 7" stroke-linecap="round"/></svg><b>21 review checks</b><span>Bank, cards, income, expenses, payroll, AR/AP, equity and suspense accounts.</span></div>
-    <div><svg viewBox="0 0 34 34" fill="none" stroke="#ffc876" stroke-width="2"><path d="M6 26 14 8l4 10 4-6 6 14Z" stroke-linejoin="round"/></svg><b>ChatGPT writes it</b><span>Executive summary and polished observations, in the SOP's tone.</span></div>
-    <div><svg viewBox="0 0 34 34" fill="none" stroke="#8fb8ff" stroke-width="2"><rect x="6" y="5" width="22" height="24" rx="3"/><path d="M11 12h12M11 17h12M11 22h7" stroke-linecap="round"/></svg><b>Download the report</b><span>Word report with charts and evidence tables, plus an Excel evidence workbook.</span></div>
-  </div>
+<section class="login" id="login">
+  <form class="lcard" id="loginForm">
+    <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="20" height="24" rx="4" fill="#8f7aa8" opacity=".55"/><rect x="7" y="9" width="12" height="2" rx="1" fill="#f6eff8"/><rect x="7" y="14" width="9" height="2" rx="1" fill="#f6eff8"/><rect x="7" y="19" width="11" height="2" rx="1" fill="#f6eff8"/><circle cx="23" cy="21" r="6" fill="none" stroke="#ff8fa3" stroke-width="2.5"/><path d="M27.5 25.5 30 28" stroke="#ff8fa3" stroke-width="2.5" stroke-linecap="round"/></svg><span>Observation Studio<small>GATP Solutions</small></span></div>
+    <h1>Welcome back</h1>
+    <p>Sign in to review a General Ledger and create a client observation report.</p>
+    <label for="pw">Team password</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button class="btn primary" id="loginBtn" type="submit">Sign in</button>
+    <div class="lerr" id="lerr" role="alert"></div>
+  </form>
 </section>
 
 <style>
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:22px 0}
-.kpi{padding:18px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.app{position:relative;z-index:1}
+.top{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(26,15,31,.78);border-bottom:1px solid var(--line)}
+.top .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px max(4vw,14px);flex-wrap:wrap}
+.seg{display:flex;padding:4px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid var(--line);margin-left:auto;position:relative}
+.seg button{position:relative;z-index:1;min-height:38px;padding:7px 16px;border:0;background:none;cursor:pointer;color:var(--mute);font-weight:600;border-radius:10px;display:flex;gap:7px;align-items:center;transition:color .25s}
+.seg button.on{color:#1a0f1f}
+.seg i{position:absolute;top:4px;bottom:4px;left:4px;border-radius:10px;background:linear-gradient(135deg,#ff8fa3,#d66b9a);transition:transform .35s cubic-bezier(.4,1.3,.5,1),width .35s}
+.seg svg{width:16px;height:16px}
+.out{border:0;background:none;color:var(--mute);cursor:pointer;min-height:38px;padding:6px 8px;font-size:14px}
+.out:hover{color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 40px}
+.modeNote{color:var(--mute);font-size:14px;margin:0 0 14px}
+.modeNote b{color:var(--ink)}
+@media(max-width:640px){.seg{margin-left:0;width:100%}.seg button{flex:1;justify-content:center}}
+</style>
+<div class="app hidden" id="app">
+<header class="top"><div class="in">
+  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="20" height="24" rx="4" fill="#8f7aa8" opacity=".55"/><rect x="7" y="9" width="12" height="2" rx="1" fill="#f6eff8"/><rect x="7" y="14" width="9" height="2" rx="1" fill="#f6eff8"/><rect x="7" y="19" width="11" height="2" rx="1" fill="#f6eff8"/><circle cx="23" cy="21" r="6" fill="none" stroke="#ff8fa3" stroke-width="2.5"/><path d="M27.5 25.5 30 28" stroke="#ff8fa3" stroke-width="2.5" stroke-linecap="round"/></svg><span>Observation Studio<small>GATP Solutions</small></span></div>
+  <div class="seg" role="tablist" aria-label="Report mode"><i id="segInk"></i>
+    <button role="tab" data-mode="ai" class="on" aria-selected="true"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0l1.8 4.6L14.5 6l-4.7 1.6L8 12.2 6.2 7.6 1.5 6l4.7-1.4zM13 10l.8 2 2 .8-2 .7-.8 2-.7-2-2-.7 2-.8z"/></svg>Use AI</button>
+    <button role="tab" data-mode="local" aria-selected="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M5 14h6M8 11v3"/></svg>Use local</button>
+  </div>
+  <button class="out" id="logout">Sign out</button>
+</div></header>
+<main>
+<p class="modeNote" id="modeNote"></p>
+
+<style>
+.up{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:stretch;animation:rise .5s ease both}
+.upl{padding:26px;border-radius:22px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:16px}
+.upl h1{font-weight:300;font-size:clamp(28px,3.4vw,40px)}
+.upl h1 b{font-weight:700}
+.upl ol{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.upl li{display:flex;gap:12px;align-items:flex-start;color:var(--mute)}
+.upl li span{width:26px;height:26px;border-radius:50%;background:rgba(255,143,163,.15);color:var(--rose);display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.upl li b{color:var(--ink);font-weight:500}
+.drop{border:1.5px dashed rgba(255,143,163,.45);border-radius:22px;padding:26px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));text-align:center;cursor:pointer;min-height:330px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;transition:border-color .2s,background .2s}
+.drop:hover,.drop.over{border-color:var(--rose);background:rgba(255,143,163,.07)}
+.sheet{width:min(280px,85%);height:120px;position:relative;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line);overflow:hidden}
+.sheet i{position:absolute;left:14px;right:14px;height:7px;border-radius:4px;background:rgba(246,239,248,.16)}
+.sheet .scan{position:absolute;left:0;right:0;height:28px;background:linear-gradient(180deg,transparent,rgba(255,143,163,.38),transparent);animation:scan 2.4s ease-in-out infinite}
+@keyframes scan{0%{top:-28px}100%{top:120px}}
+.drop strong{font:500 19px "Inter Tight",Inter,sans-serif}
+.drop small{color:var(--mute)}
+.steps{list-style:none;padding:0;margin:4px 0 0;text-align:left;width:min(340px,100%)}
+.steps li{padding:5px 0;color:var(--mute);display:flex;gap:10px;align-items:center}
+.steps li::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--dusk);flex:none}
+.steps li.run{color:var(--ink)}.steps li.run::before{border-color:var(--rose);border-top-color:transparent;animation:spin .8s linear infinite}
+.steps li.done{color:var(--ink)}.steps li.done::before{background:var(--mint);border-color:var(--mint)}
+.err{color:var(--hi);font-size:14px}
+@media(max-width:820px){.up{grid-template-columns:1fr}.drop{min-height:260px}}
+</style>
+<section class="up" id="up">
+  <div class="upl">
+    <h1>Upload a General Ledger, get a <b>client-ready report</b></h1>
+    <ol>
+      <li><span>1</span><div><b>Choose a mode at the top.</b> Use AI has ChatGPT write the report; Use local writes it from built-in templates, with nothing sent outside your browser.</div></li>
+      <li><span>2</span><div><b>Drop in the QuickBooks General Ledger</b> (.xlsx, .xls or .csv). Every account is checked: bank, cards, income, expenses, payroll, AR/AP, equity and suspense.</div></li>
+      <li><span>3</span><div><b>Review and download</b> the Word report with charts, evidence tables and the list of documents to request.</div></li>
+    </ol>
+    <div><label for="client">Client name (optional, read from the ledger)</label><input id="client" placeholder="e.g. 7 West Bridge LLC"></div>
+  </div>
+  <label class="drop" id="drop" for="file">
+    <div class="sheet" aria-hidden="true"><i style="top:14px"></i><i style="top:30px;right:60px"></i><i style="top:46px"></i><i style="top:62px;right:90px"></i><i style="top:78px"></i><i style="top:94px;right:40px"></i><div class="scan"></div></div>
+    <strong id="dropTitle">Drop the General Ledger here</strong>
+    <small id="dropSub">or click to choose a file</small>
+    <span class="btn primary" id="chooseBtn" style="pointer-events:none">Choose file</span>
+    <ul class="steps hidden" id="steps"></ul>
+    <div class="err" id="err" role="alert"></div>
+  </label>
+  <input type="file" id="file" accept=".xlsx,.xls,.csv" class="hidden">
+</section>
+
+<style>
+.dash{animation:rise .5s ease both}
+.dh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.dh h2{font-weight:300;font-size:clamp(24px,3vw,34px);margin-right:auto}
+.dsub{display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:14px;margin-bottom:14px}
+.per{display:flex;gap:8px;align-items:center;margin-left:auto}
+.per label{margin:0}
+.per select{width:auto;min-height:36px;padding:5px 10px;font-size:14px}
+.badge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:rgba(127,224,195,.14);color:var(--mint);white-space:nowrap}
+.badge.ai{background:rgba(255,143,163,.15);color:var(--rose)}
+.banner{padding:10px 14px;border-radius:12px;background:rgba(255,200,118,.12);color:var(--med);font-size:14px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.kpi{padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);animation:rise .5s ease both}
+.kpi:nth-child(2){animation-delay:.06s}.kpi:nth-child(3){animation-delay:.12s}.kpi:nth-child(4){animation-delay:.18s}
 .kpi span{font-size:13px;color:var(--mute)}
-.kpi b{display:block;font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:500;font-size:clamp(24px,3vw,34px);white-space:nowrap;margin-top:4px}
-.kpi em{font-style:normal;font-size:13px;color:var(--mute)}
-.sev{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.kpi b{display:block;font:500 clamp(20px,2.4vw,28px) "Inter Tight",Inter,sans-serif;white-space:nowrap;margin-top:2px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.pill{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
 .pill.High{background:rgba(255,107,129,.18);color:var(--hi)}.pill.Medium{background:rgba(255,200,118,.16);color:var(--med)}.pill.Low{background:rgba(143,184,255,.16);color:var(--lo)}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
-.panel h3{font-size:20px;font-weight:500;margin-bottom:4px}
-.panel p.c{color:var(--mute);font-size:15px;margin:10px 0 0}
-.fig{position:relative;height:300px;margin-top:10px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.tabs button{border:0;background:none;min-height:42px;padding:8px 16px;color:var(--mute);cursor:pointer;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--rose)}
+.pane{animation:rise .35s ease both}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.panel h3{font-size:16px;font-weight:500}
+.panel p{color:var(--mute);font-size:14px;margin:8px 0 0}
+.fig{position:relative;height:220px;margin-top:8px}
 .fig canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
-.wide{grid-column:1/-1}
-.periodbar{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
-.periodbar>div{width:170px}
-.periodbar h2{font-weight:300;font-size:clamp(28px,4vw,44px);margin-right:auto}
-@media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}}
+@media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.dh h2{width:100%}.per{margin-left:0}}
 </style>
-<section class="band hidden" id="dash"><div class="wrap">
-  <div class="periodbar reveal">
-    <h2 id="dashTitle">Quick view</h2>
-    <div><label for="from">From</label><select id="from"></select></div>
-    <div><label for="to">To</label><select id="to"></select></div>
+<section class="dash hidden" id="dash">
+  <div class="dh">
+    <h2 id="dTitle">Client</h2>
+    <button class="btn" id="newBtn">New file</button>
+    <button class="btn" id="xlsBtn">Evidence .xlsx</button>
+    <button class="btn primary" id="docBtn">Download report</button>
   </div>
+  <div class="dsub"><span id="dSub"></span><span class="per"><label for="from">From</label><select id="from"></select><label for="to">to</label><select id="to"></select></span></div>
+  <div class="banner hidden" id="banner"></div>
   <div class="kpis" id="kpis"></div>
-  <div class="grid">
-    <div class="panel wide reveal"><h3>Sales to profit</h3><div class="fig"><canvas id="cSales"></canvas></div><p class="c" id="tSales"></p></div>
-    <div class="panel reveal"><h3>Top 5 expenses</h3><div class="fig"><canvas id="cTop"></canvas></div><p class="c" id="tTop"></p></div>
-    <div class="panel reveal"><h3>Bank &amp; credit card balances</h3><div class="fig"><canvas id="cBank"></canvas></div><p class="c" id="tBank"></p></div>
-    <div class="panel wide reveal"><h3>Observations by area</h3><div class="fig" style="height:260px"><canvas id="cArea"></canvas></div></div>
+  <div class="tabs" role="tablist">
+    <button data-tab="ov" class="on">Overview</button>
+    <button data-tab="ob">Observations <span id="obCount"></span></button>
+    <button data-tab="sm">Summary &amp; requests</button>
   </div>
-</div></section>
 
-<style>
-.ai{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;align-items:start}
-.ai .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
-.note{font-size:13px;color:var(--mute)}
-.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:10px}.chk input{width:18px;min-height:18px}
-.status{margin-top:12px;font-size:14px;min-height:22px}
-.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--dusk),var(--rose));transition:width .4s}
-.bar.busy i{width:40%;animation:slide 1.3s ease-in-out infinite}
-@keyframes slide{0%{margin-left:-40%}100%{margin-left:100%}}
-textarea{min-height:170px;resize:vertical;line-height:1.55}
-@media(max-width:820px){.ai{grid-template-columns:1fr}}
-</style>
-<section class="band hidden" id="ai" style="background:var(--bg2)"><div class="wrap ai">
-  <div class="reveal">
-    <h2 style="font-weight:300;font-size:clamp(28px,4vw,40px)">Write it with ChatGPT</h2>
-    <p class="note" style="font-size:15px">The checks above run in your browser. When you click the button, only the summary figures and the observations with a few evidence rows each are sent to OpenAI, through GATP's secure server (the API key is stored on Vercel, never in the browser). ChatGPT rewrites them in the SOP's tone and adds the executive summary. You can still edit everything afterwards.</p>
-    <div class="row">
-      <div><label for="pass">Team password</label><input id="pass" type="password" placeholder="Only if APP_PASSWORD is set" autocomplete="off"></div>
-      <div><label for="model">Model (blank = server default)</label><input id="model" placeholder="gpt-4o-mini"></div>
+  <div class="pane" id="ov">
+    <div class="grid">
+      <div class="panel"><h3>Sales to profit</h3><div class="fig"><canvas id="cSales"></canvas></div><p id="tSales"></p></div>
+      <div class="panel"><h3>Top 5 expenses</h3><div class="fig"><canvas id="cTop"></canvas></div><p id="tTop"></p></div>
+      <div class="panel"><h3>Bank &amp; credit card balances</h3><div class="fig"><canvas id="cBank"></canvas></div><p id="tBank"></p></div>
+      <div class="panel"><h3>Observations by area</h3><div class="fig"><canvas id="cArea"></canvas></div><p>Each bar is split by priority: red high, amber medium, blue low.</p></div>
     </div>
-    <label class="chk"><input type="checkbox" id="remember"> Remember password in this browser</label>
-    <details style="margin-top:12px"><summary class="note" style="cursor:pointer">Advanced: call OpenAI directly with a personal key</summary>
-      <div style="margin-top:10px"><label for="endpoint">Endpoint</label><input id="endpoint" value="/api/chat"></div>
-      <div style="margin-top:10px"><label for="key">OpenAI API key (only when the endpoint is api.openai.com)</label><input id="key" type="password" placeholder="sk-..." autocomplete="off"></div>
-    </details>
-    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" id="aiBtn">Write report with ChatGPT</button></div>
-    <div class="bar" id="aiBar"><i></i></div>
-    <div class="status" id="aiStatus"></div>
   </div>
-  <div class="reveal">
-    <label for="exec">Executive summary (editable)</label>
-    <textarea id="exec" style="min-height:300px"></textarea>
-  </div>
-</div></section>
 
 <style>
-.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:18px 0}
-.chip{min-height:38px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;color:var(--mute)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chip{min-height:36px;padding:5px 14px;border-radius:99px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;color:var(--mute)}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.filters input{max-width:260px;margin-left:auto}
-.areaH{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:500;font-size:22px;margin:28px 0 10px;display:flex;gap:10px;align-items:baseline}
-.areaH span{font-size:14px;color:var(--mute);font-family:Inter}
-.ob{border:1px solid var(--line);border-radius:18px;background:var(--card);margin-bottom:12px;overflow:hidden;transition:border-color .2s,opacity .2s}
+.filters select,.filters input{width:auto;min-height:36px;padding:5px 10px;font-size:14px}
+.filters input{margin-left:auto;width:220px}
+.ob{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:8px;overflow:hidden;animation:rise .35s ease both}
 .ob.off{opacity:.45}
 .ob.High{border-left:4px solid var(--hi)}.ob.Medium{border-left:4px solid var(--med)}.ob.Low{border-left:4px solid var(--lo)}
-.obh{display:flex;gap:12px;align-items:center;padding:14px 16px;cursor:pointer}
-.obh .n{font-family:"Inter Tight",Inter,system-ui,sans-serif;color:var(--mute);width:26px;flex:none}
+.obh{display:flex;gap:12px;align-items:center;padding:11px 14px;cursor:pointer}
+.obh .n{color:var(--mute);width:22px;flex:none;font-family:"Inter Tight",Inter,sans-serif}
 .obh .t{flex:1}.obh .t b{display:block;font-weight:600}.obh .t small{color:var(--mute)}
-.obh .ar{transition:transform .25s;flex:none;color:var(--mute)}.ob.open .ar{transform:rotate(90deg)}
-.obb{display:none;padding:0 16px 16px 54px}.ob.open .obb{display:block;animation:fade .35s ease}
-@keyframes fade{from{opacity:0;transform:translateY(-6px)}}
-.fld{margin-top:10px}.fld label{margin-bottom:3px}
-.ed{padding:8px 10px;border-radius:10px;border:1px solid transparent;background:rgba(0,0,0,.18)}
+.obh .ar{transition:transform .25s;color:var(--mute);flex:none}.ob.open .ar{transform:rotate(90deg)}
+.obb{display:none;padding:0 14px 14px 48px}.ob.open .obb{display:block}
+.fld{margin-top:8px}.fld label{margin-bottom:2px}
+.ed{padding:7px 10px;border-radius:10px;border:1px solid transparent;background:rgba(0,0,0,.18)}
 .ed:hover{border-color:var(--line)}.ed:focus{outline:none;border-color:var(--rose)}
-.obb .ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
-.obb select{width:auto;min-height:38px;padding:6px 10px}
-.tbl{overflow-x:auto;margin-top:8px;border-radius:12px;border:1px solid var(--line)}
+.ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--mute)}
+.ctl select{width:auto;min-height:36px;padding:5px 10px}
+.ctl input{width:18px;min-height:18px}
+.tbl{overflow-x:auto;margin-top:6px;border-radius:10px;border:1px solid var(--line);max-height:320px}
 .tbl table{border-collapse:collapse;width:100%;font-size:13px}
-.tbl th{background:rgba(255,255,255,.06);text-align:left;font-weight:600;padding:7px 9px;white-space:nowrap}
-.tbl td{padding:6px 9px;border-top:1px solid var(--line);vertical-align:top;max-width:340px}
+.tbl th{background:#2b1b33;position:sticky;top:0;text-align:left;font-weight:600;padding:6px 8px;white-space:nowrap}
+.tbl td{padding:5px 8px;border-top:1px solid var(--line);vertical-align:top;max-width:320px}
 .tbl td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.cap{font-size:12px;color:var(--mute);margin-top:4px}
-@media(max-width:600px){.obb{padding-left:16px}.filters input{max-width:none;margin-left:0}}
+.cap{font-size:12px;color:var(--mute);margin-top:3px}
+.sm{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+.sm textarea{min-height:360px;resize:vertical;line-height:1.55}
+@media(max-width:820px){.sm{grid-template-columns:1fr}.obb{padding-left:14px}.filters input{width:100%;margin-left:0}}
 </style>
-<section class="band hidden" id="obs"><div class="wrap">
-  <h2 class="reveal" style="font-weight:300;font-size:clamp(28px,4vw,40px)">Observations</h2>
-  <p class="note reveal" style="font-size:15px">Click a card to open it. Every text field is editable, and unticked observations are left out of the report.</p>
-  <div class="filters" id="filters"></div>
-  <div id="obList"></div>
-  <h3 class="areaH" style="margin-top:36px">Documents &amp; clarifications needed</h3>
-  <textarea id="reqs" aria-label="Documents and clarifications needed, one per line"></textarea>
-</div></section>
-
-<style>
-.exp{position:sticky;bottom:0;z-index:15;background:rgba(26,15,31,.85);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
-.exp .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px max(5vw,16px)}
-.exp .msg{margin-right:auto;color:var(--mute);font-size:14px}
-</style>
-<section class="exp hidden" id="export"><div class="wrap">
-  <div class="msg" id="expMsg">Ready to export</div>
-  <button class="btn" id="xlsBtn">Evidence workbook (.xlsx)</button>
-  <button class="btn primary" id="docBtn">Download Word report</button>
-</div></section>
+  <div class="pane hidden" id="ob">
+    <div class="filters" id="filters"></div>
+    <div id="obList"></div>
+  </div>
+  <div class="pane hidden" id="sm">
+    <div class="sm">
+      <div><label for="exec">Executive summary (editable)</label><textarea id="exec"></textarea></div>
+      <div><label for="reqs">Documents &amp; clarifications needed, one per line (editable)</label><textarea id="reqs"></textarea></div>
+    </div>
+  </div>
+</section>
+</main>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -712,208 +713,221 @@ textarea{min-height:170px;resize:vertical;line-height:1.55}
 {
 const $ = id => document.getElementById(id);
 const E = window.GLEngine;
+const FIRM = 'GATP Solutions';
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const st = { gl: null, R: null, rows: null, filter: { sev: 'All', area: 'All', q: '' }, charts: {}, quick: {} };
-const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
-['model'].forEach(k => { const v = LS.get('os_' + k); if (v) $(k).value = v; $(k).addEventListener('change', () => LS.set('os_' + k, $(k).value)); });
-if (LS.get('os_pass')) { $('pass').value = LS.get('os_pass'); $('remember').checked = true; }
-$('remember').addEventListener('change', () => LS.set('os_pass', $('remember').checked ? $('pass').value : null));
-$('pass').addEventListener('change', () => { if ($('remember').checked) LS.set('os_pass', $('pass').value); });
+const SS = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
+const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const st = { pass: '', mode: LS.get('os_mode') === 'local' ? 'local' : 'ai', gl: null, R: null, quick: {}, filter: { sev: 'All', area: 'All', q: '' }, charts: {}, written: 'local', busy: false };
 
-/* ---------- reveal on scroll ---------- */
-const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
-const watch = () => document.querySelectorAll('.reveal:not(.in)').forEach(el => io.observe(el));
+/* ---------- login ---------- */
+async function checkPass(pw) {
+  const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || (r.status === 404 ? 'Login service not found. Open the app from its Vercel address.' : 'Sign-in failed.'));
+  return true;
+}
+function enter() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); setMode(st.mode, true); }
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('lerr').textContent = ''; $('loginBtn').disabled = true; $('loginBtn').textContent = 'Checking…';
+  try { await checkPass($('pw').value); st.pass = $('pw').value; SS.set('os_pass', st.pass); enter(); }
+  catch (err) { $('lerr').textContent = err.message; }
+  $('loginBtn').disabled = false; $('loginBtn').textContent = 'Sign in';
+});
+$('logout').addEventListener('click', () => { SS.set('os_pass', null); location.reload(); });
+(async () => { const p = SS.get('os_pass'); if (!p) { $('pw').focus(); return; } try { await checkPass(p); st.pass = p; enter(); } catch (e) { SS.set('os_pass', null); } })();
+
+/* ---------- mode ---------- */
+function setMode(m, quiet) {
+  st.mode = m; LS.set('os_mode', m);
+  const bs = [...document.querySelectorAll('.seg button')];
+  bs.forEach(b => { const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  const b = bs.find(b => b.dataset.mode === m); $('segInk').style.width = b.offsetWidth + 'px'; $('segInk').style.transform = `translateX(${b.offsetLeft - 4}px)`;
+  $('modeNote').innerHTML = m === 'ai' ? '<b>Use AI:</b> the checks run in your browser, then ChatGPT writes the executive summary and every observation in a polite, client-ready tone.' : '<b>Use local:</b> the checks and the report text are created in your browser from built-in templates. Nothing is sent to ChatGPT.';
+  if (!quiet && st.gl) generate();
+}
+document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.mode !== st.mode && !st.busy) setMode(b.dataset.mode); });
+window.addEventListener('resize', () => { if (!$('app').classList.contains('hidden')) setMode(st.mode, true); });
 
 /* ---------- upload ---------- */
 const drop = $('drop');
 ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) load(f); });
-$('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) load(f); });
+$('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) load(f); e.target.value = ''; });
 const wait = ms => new Promise(r => setTimeout(r, ms));
-async function step(i) { const li = [...$('steps').children]; li.forEach((x, j) => x.className = j < i ? 'done' : j === i ? 'run' : ''); await wait(320); }
+function setSteps(list, i) { $('steps').innerHTML = list.map((s, j) => `<li class="${j < i ? 'done' : j === i ? 'run' : ''}">${esc(s)}</li>`).join(''); }
+const STEPS = () => ['Reading workbook', 'Mapping accounts', 'Running review checks', ...(st.mode === 'ai' ? ['ChatGPT is writing the report'] : ['Writing the report']), 'Building the dashboard'];
 
 async function load(file) {
-  $('err').textContent = ''; $('steps').classList.remove('hidden');
+  $('err').textContent = ''; $('steps').classList.remove('hidden'); $('chooseBtn').classList.add('hidden');
   $('dropTitle').textContent = file.name; $('dropSub').textContent = (file.size / 1024).toFixed(0) + ' KB';
+  const S = STEPS();
   try {
-    await step(0);
-    const buf = await file.arrayBuffer();
-    const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+    setSteps(S, 0); await wait(250);
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
     let best = null;
     for (const n of wb.SheetNames) { const r = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: null }); if (!best || r.length > best.length) best = r; }
-    await step(1);
+    setSteps(S, 1); await wait(250);
     st.gl = E.parse(best);
-    if (st.gl.meta.company && !$('client').dataset.touched) $('client').value = st.gl.meta.company;
+    if (!$('client').value.trim()) $('client').value = st.gl.meta.company || '';
     const ms = [...new Set(st.gl.txns.map(t => t.m))].sort();
     const all = E.monthsBetween(ms[0], ms[ms.length - 1]);
     const opt = all.map(m => `<option value="${m}">${E.mlabel(m)}</option>`).join('');
-    $('from').innerHTML = opt; $('to').innerHTML = opt;
-    $('from').value = all[0];
+    $('from').innerHTML = opt; $('to').innerHTML = opt; $('from').value = all[0];
     const maxD = st.gl.txns.reduce((a, t) => t.date > a ? t.date : a, new Date(0));
-    const lastFull = maxD.getDate() < 28 && all.length > 1 ? all[all.length - 2] : all[all.length - 1];
-    $('to').value = lastFull;
-    await step(2);
-    run();
-    await step(3); await step(4);
-    ['nav', 'dash', 'ai', 'obs', 'export'].forEach(id => $(id).classList.remove('hidden'));
-    $('how').classList.add('hidden'); $('chooseBtn').classList.add('hidden'); document.querySelector('.hero').style.minHeight = 'auto';
-    renderAll(); watch();
-    setTimeout(() => $('dash').scrollIntoView({ behavior: 'smooth' }), 150);
-  } catch (e) { console.error(e); $('err').textContent = e.message || String(e); }
+    $('to').value = maxD.getDate() < 28 && all.length > 1 ? all[all.length - 2] : all[all.length - 1];
+    setSteps(S, 2); await wait(250);
+    await generate(S);
+  } catch (e) { console.error(e); $('err').textContent = e.message || String(e); $('chooseBtn').classList.remove('hidden'); }
 }
-$('client').addEventListener('input', () => $('client').dataset.touched = 1);
-['from', 'to'].forEach(id => $(id).addEventListener('change', () => { if ($('from').value > $('to').value) $('to').value = $('from').value; run(); renderAll(); }));
+$('newBtn').addEventListener('click', () => { st.gl = null; $('modeNote').classList.remove('hidden'); $('dash').classList.add('hidden'); $('up').classList.remove('hidden'); $('steps').classList.add('hidden'); $('chooseBtn').classList.remove('hidden'); $('dropTitle').textContent = 'Drop the General Ledger here'; $('dropSub').textContent = 'or click to choose a file'; $('client').value = ''; $('err').textContent = ''; });
+['from', 'to'].forEach(id => $(id).addEventListener('change', () => { if ($('from').value > $('to').value) $('to').value = $('from').value; generate(); }));
 
-function run() {
+/* ---------- generate (local text, then AI rewrite in AI mode) ---------- */
+const period = R => `${E.mlabel(R.from)} to ${E.mlabel(R.to)}`;
+const client = () => $('client').value.trim() || (st.gl && st.gl.meta.company) || 'Client';
+async function generate(S) {
+  if (st.busy) return; st.busy = true;
+  const fromUpload = !!S; S = S || STEPS();
   st.R = E.analyze(st.gl, { from: $('from').value, to: $('to').value });
-  st.quick = localQuick(st.R);
-  $('exec').value = localExec(st.R);
-  $('reqs').value = compileReqs();
-  $('aiStatus').textContent = '';
+  st.R.observations.forEach(o => o.short = (o.recommendation || '').split(/(?<=\.)\s/)[0]);
+  st.quick = localQuick(st.R); $('exec').value = localExec(st.R); $('reqs').value = compileReqs();
+  st.written = 'local'; $('banner').classList.add('hidden');
+  const showBusy = !fromUpload; // dashboard visible: show progress in the banner
+  if (st.mode === 'ai') {
+    if (fromUpload) setSteps(S, 3);
+    else { $('banner').classList.remove('hidden'); $('banner').textContent = 'ChatGPT is rewriting the report for the new period…'; }
+    try { await aiWrite(n => { if (fromUpload) $('steps').lastElementChild.previousElementSibling.textContent = `ChatGPT is writing the report (${n})`; else $('banner').textContent = `ChatGPT is rewriting the report… ${n}`; }); st.written = 'ai'; if (showBusy) $('banner').classList.add('hidden'); }
+    catch (e) { console.error(e); $('banner').classList.remove('hidden'); $('banner').textContent = `ChatGPT could not be reached (${e.message}). The report below uses the local text instead; switch modes to try again.`; }
+  } else if (fromUpload) { setSteps(S, 3); await wait(300); }
+  if (fromUpload) { setSteps(S, 4); await wait(250); }
+  $('up').classList.add('hidden'); $('dash').classList.remove('hidden'); $('modeNote').classList.add('hidden');
+  renderAll(); st.busy = false;
 }
-const period = R => `${E.mlabel(R.from).replace(' ', ' ')} to ${E.mlabel(R.to)}`;
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const strip = n => n.replace(/^\d+\s/, '');
 function localQuick(R) {
   const f = R.monthly[0], l = R.monthly[R.monthly.length - 1];
   const ch = f.income ? Math.round((l.income - f.income) / Math.abs(f.income) * 100) : 0;
-  const top = R.topExp.slice(0, 5); const t2 = top.slice(0, 2);
-  const neg = R.banks.filter(b => !b.isCard && b.end < 0);
+  const t2 = R.topExp.slice(0, 2), neg = R.banks.filter(b => !b.isCard && b.end < 0), cards = R.banks.filter(b => b.isCard);
   return {
-    sales: `Total income for ${period(R)} is ${E.fmt(R.totIncome)} and total expenses are ${E.fmt(R.totExpense)}, i.e. a net ${R.net < 0 ? 'loss' : 'profit'} of ${E.fmt(Math.abs(R.net))} as per the current books. Income has moved from ${E.fmt(f.income)} in ${f.label} to ${E.fmt(l.income)} in ${l.label} (approx. ${Math.abs(ch)}% ${ch < 0 ? 'lower' : 'higher'}). Some of this may change once the observations below are addressed.`,
-    top: t2.length ? `${t2.map(x => x.name.replace(/^\d+\s/, '')).join(' and ')} together make up about ${pct(t2.reduce((a, x) => a + x.total, 0), R.totExpense)}% of total expenses.` : '',
-    bank: R.banks.length ? (neg.length ? `${neg.map(b => b.name.replace(/^\d+\s/, '')).join(' and ')} ${neg.length > 1 ? 'show' : 'shows a'} negative balance${neg.length > 1 ? 's' : ''} as of ${E.mlabel(R.to)}.` : `No bank account shows a negative month-end balance.`) + (R.banks.filter(b => b.isCard).length ? ` Credit card balances as of ${E.mlabel(R.to)}: ${R.banks.filter(b => b.isCard).map(b => b.name.replace(/^\d+\s/, '') + ' ' + E.fmt(b.end)).join(', ')}.` : '') : 'No bank or credit card accounts were identified.'
+    sales: `Total income for ${period(R)} is ${E.fmt(R.totIncome)} and total expenses are ${E.fmt(R.totExpense)}, a net ${R.net < 0 ? 'loss' : 'profit'} of ${E.fmt(Math.abs(R.net))} as per the current books. Monthly income moved from ${E.fmt(f.income)} in ${f.label} to ${E.fmt(l.income)} in ${l.label} (about ${Math.abs(ch)}% ${ch < 0 ? 'lower' : 'higher'}).`,
+    top: t2.length ? `${t2.map(x => strip(x.name)).join(' and ')} together make up about ${pct(t2.reduce((a, x) => a + x.total, 0), R.totExpense)}% of total expenses.` : 'No expenses recorded in this period.',
+    bank: R.banks.length ? (neg.length ? `${neg.map(b => strip(b.name)).join(' and ')} ${neg.length > 1 ? 'show negative balances' : 'shows a negative balance'} as of ${E.mlabel(R.to)}.` : 'No bank account shows a negative month-end balance.') + (cards.length ? ` Card balance${cards.length > 1 ? 's' : ''} as of ${E.mlabel(R.to)}: ${cards.map(b => strip(b.name) + ' ' + E.fmt(b.end)).join(', ')}.` : '') : 'No bank or credit card accounts were identified.'
   };
 }
 function localExec(R) {
   const o = R.observations, c = s => o.filter(x => x.severity === s).length;
-  const hi = o.filter(x => x.severity === 'High').slice(0, 4).map(x => '• ' + x.title).join('\n');
-  return `We have reviewed the books of ${$('client').value || 'the company'} for ${period(R)}, covering ${R.txCount.toLocaleString()} transactions across ${R.accounts.length} accounts. As per the current books, total income is ${E.fmt(R.totIncome)}, total expenses are ${E.fmt(R.totExpense)} and the net ${R.net < 0 ? 'loss' : 'profit'} is ${E.fmt(Math.abs(R.net))}.\n\nWe have noted ${o.length} observations (${c('High')} high, ${c('Medium')} medium and ${c('Low')} low priority). The key points are:\n${hi || '• No high-priority items were noted.'}\n\nMost of these can be resolved with the bank statements and reports listed at the end of this document. Once received, we will update the books and share revised financials.`;
+  const hi = o.filter(x => x.severity === 'High').slice(0, 5).map(x => '• ' + x.title).join('\n');
+  return `We have reviewed the books of ${client()} for ${period(R)}, covering ${R.txCount.toLocaleString()} transactions across ${R.accounts.length} accounts. As per the current books, total income is ${E.fmt(R.totIncome)}, total expenses are ${E.fmt(R.totExpense)} and the net ${R.net < 0 ? 'loss' : 'profit'} is ${E.fmt(Math.abs(R.net))}.\n\nWe have noted ${o.length} observations: ${c('High')} high, ${c('Medium')} medium and ${c('Low')} low priority. The points that need attention first are:\n${hi || '• No high-priority items were noted.'}\n\nMost of these can be resolved with the statements and reports listed at the end of this report. Once we receive them, we will update the books and share revised financials.`;
 }
 function compileReqs() { return [...new Set(st.R.observations.filter(o => o.include && o.request).map(o => o.request))].join('\n'); }
 
+/* ---------- ChatGPT (through /api/chat; key stays on the server) ---------- */
+const RULES = `You are a senior bookkeeping reviewer at GATP Solutions writing an observation report for a NEW bookkeeping client.
+Tone: polite, professional, constructive. Describe issues as observations and opportunities to improve, never as mistakes or criticism. Use plain English a business owner understands.
+Use ONLY the facts, figures, dates and payees supplied. Never invent numbers, transactions or documents. Keep every dollar amount exactly as given. Be specific: cite amounts, months and payees from the evidence.`;
+async function callAI(system, user) {
+  const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-app-password': st.pass }, body: JSON.stringify({ messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(user) }] }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.error && j.error.message) || 'HTTP ' + r.status);
+  return JSON.parse(j.choices[0].message.content);
+}
+async function aiWrite(progress) {
+  const R = st.R, inc = R.observations.filter(o => o.include);
+  const chunks = []; for (let i = 0; i < inc.length; i += 5) chunks.push(inc.slice(i, i + 5));
+  let done = 0; progress(`0 of ${inc.length} observations`);
+  const obsSys = RULES + `
+For each observation return: a clear title (max 12 words), severity (High, Medium or Low; change it only when the evidence clearly justifies it), description (2-4 sentences explaining what we noticed and why it matters), impact (1-2 sentences on the effect on the financials), recommendation (1-2 sentences, the next step), short (one action phrase, max 10 words), request (a polite request for documents or access, or "" if none).
+Return ONLY JSON: {"observations":[{"id":"o1","title":"","severity":"","description":"","impact":"","recommendation":"","short":"","request":""}]} with every id received, in the same order.`;
+  await Promise.all(chunks.map(async ch => {
+    const out = await callAI(obsSys, { client: client(), period: period(R), observations: ch.map(o => ({ id: o.id, area: o.area, account: o.account, severity: o.severity, check: o.check, draft_title: o.title, draft_description: o.description, draft_impact: o.impact, draft_recommendation: o.recommendation, draft_request: o.request, evidence_columns: o.evidence.columns, evidence_rows: o.evidence.rows.slice(0, 8), evidence_total_rows: o.evidence.rows.length })) });
+    (out.observations || []).forEach(a => { const o = R.observations.find(x => x.id === a.id); if (!o) return; ['title', 'description', 'impact', 'recommendation', 'short', 'request'].forEach(k => { if (typeof a[k] === 'string') o[k] = a[k].trim(); }); if (/^(High|Medium|Low)$/.test(a.severity)) o.severity = a.severity; });
+    done += ch.length; progress(`${done} of ${inc.length} observations`);
+  }));
+  progress('executive summary');
+  const sum = await callAI(RULES + `
+Write: executive_summary (3 short paragraphs: what we reviewed and the headline numbers; the key findings in priority order; what happens next), quick_view.sales / quick_view.top / quick_view.bank (1-2 sentences each describing the charts), client_requests (a de-duplicated, numbered-ready list of documents or clarifications needed, each one sentence starting with "Kindly" or "Could you please").
+Return ONLY JSON: {"executive_summary":"","quick_view":{"sales":"","top":"","bank":""},"client_requests":[""]}`,
+    { client: client(), firm: FIRM, period: period(R), financials: { total_income: R.totIncome, total_expenses: R.totExpense, net: R.net, monthly: R.monthly.map(m => ({ month: m.label, income: m.income, expenses: m.expense })), top_expenses: R.topExp.slice(0, 5), bank_and_card_month_end: R.banks.map(b => ({ account: b.name, closing: b.end, credit_card: b.isCard })) }, draft_quick_view: st.quick,
+      observations: inc.map(o => ({ severity: o.severity, area: o.area, title: o.title, impact: o.impact, request: o.request })) });
+  if (sum.executive_summary) $('exec').value = sum.executive_summary;
+  if (sum.quick_view) for (const k of ['sales', 'top', 'bank']) if (typeof sum.quick_view[k] === 'string' && sum.quick_view[k]) st.quick[k] = sum.quick_view[k];
+  if (Array.isArray(sum.client_requests) && sum.client_requests.length) $('reqs').value = sum.client_requests.map(s => String(s).replace(/^\d+[.)]\s*/, '')).join('\n');
+}
+
 /* ---------- render ---------- */
-function count(el, to, money) {
-  const t0 = performance.now(), d = 1100;
-  const f = now => { const p = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - p, 3), v = to * e; el.textContent = money ? E.fmt(v) : Math.round(v); if (p < 1) requestAnimationFrame(f); };
-  requestAnimationFrame(f);
-}
+function count(el, to, money) { const t0 = performance.now(); const f = now => { const p = Math.min(1, (now - t0) / 1000), v = to * (1 - Math.pow(1 - p, 3)); el.textContent = money ? E.fmt(v) : Math.round(v); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 function renderAll() {
-  const R = st.R;
-  $('dashTitle').textContent = ($('client').value || 'Quick view');
-  const c = s => R.observations.filter(x => x.severity === s).length;
+  const R = st.R, c = s => R.observations.filter(x => x.severity === s).length;
+  $('dTitle').textContent = client();
+  $('dSub').innerHTML = `${esc(period(R))} · ${R.txCount.toLocaleString()} transactions · <span class="badge ${st.written === 'ai' ? 'ai' : ''}">${st.written === 'ai' ? 'Written by ChatGPT' : 'Written locally'}</span>`;
   $('kpis').innerHTML = `
-   <div class="kpi reveal"><span>Total income</span><b data-v="${R.totIncome}" data-m="1">$0</b><em>${esc(period(R))}</em></div>
-   <div class="kpi reveal"><span>Total expenses</span><b data-v="${R.totExpense}" data-m="1">$0</b><em>${R.accounts.filter(a => a.cls === 'Expense').length} expense accounts</em></div>
-   <div class="kpi reveal"><span>Net ${R.net < 0 ? 'loss' : 'profit'}</span><b data-v="${R.net}" data-m="1" style="color:${R.net < 0 ? 'var(--rose)' : 'var(--mint)'}">$0</b><em>${R.txCount.toLocaleString()} transactions reviewed</em></div>
-   <div class="kpi reveal"><span>Observations</span><b data-v="${R.observations.length}">0</b><div class="sev"><span class="pill High">${c('High')} High</span><span class="pill Medium">${c('Medium')} Medium</span><span class="pill Low">${c('Low')} Low</span></div></div>`;
+   <div class="kpi"><span>Total income</span><b data-v="${R.totIncome}" data-m="1">$0</b></div>
+   <div class="kpi"><span>Total expenses</span><b data-v="${R.totExpense}" data-m="1">$0</b></div>
+   <div class="kpi"><span>Net ${R.net < 0 ? 'loss' : 'profit'}</span><b data-v="${R.net}" data-m="1" style="color:${R.net < 0 ? 'var(--rose)' : 'var(--mint)'}">$0</b></div>
+   <div class="kpi"><span>Observations</span><b data-v="${R.observations.length}">0</b><div class="pills"><span class="pill High">${c('High')} High</span><span class="pill Medium">${c('Medium')} Medium</span><span class="pill Low">${c('Low')} Low</span></div></div>`;
   document.querySelectorAll('#kpis b[data-v]').forEach(b => count(b, +b.dataset.v, !!b.dataset.m));
+  $('obCount').textContent = '(' + R.observations.length + ')';
   $('tSales').textContent = st.quick.sales; $('tTop').textContent = st.quick.top; $('tBank').textContent = st.quick.bank;
-  drawCharts(); renderFilters(); renderObs(); watch();
+  drawCharts(); renderFilters(); renderObs();
 }
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); ['ov', 'ob', 'sm'].forEach(id => $(id).classList.toggle('hidden', id !== b.dataset.tab)); if (b.dataset.tab === 'ov') drawCharts(); });
+
 const PAL = ['#ff8fa3', '#8f7aa8', '#7fe0c3', '#ffc876', '#8fb8ff', '#e0a3ff'];
+const PRINT = ['#C2456B', '#5B4A75', '#2F7D6D', '#C48A2C', '#4A6FB5', '#888888'];
 function chartCfg(kind, R, light) {
-  const ink = light ? '#333' : '#d9cce2', grid = light ? '#e6e6e6' : 'rgba(255,255,255,.07)';
+  const ink = light ? '#444' : '#d9cce2', grid = light ? '#ececec' : 'rgba(255,255,255,.07)';
   const money = v => (Math.abs(v) >= 1000 ? '$' + Math.round(v / 1000) + 'k' : '$' + Math.round(v));
-  const base = { responsive: !light, maintainAspectRatio: false, animation: light ? false : { duration: 1200, easing: 'easeOutQuart' }, plugins: { legend: { labels: { color: ink, boxWidth: 12, font: { family: 'Inter' } } }, tooltip: { callbacks: { label: c => `${c.dataset.label || c.label}: ${E.fmt(c.parsed.y ?? c.parsed.x ?? c.parsed)}` } } }, scales: { x: { ticks: { color: ink }, grid: { color: grid } }, y: { ticks: { color: ink, callback: money }, grid: { color: grid } } } };
+  const base = { responsive: !light, maintainAspectRatio: false, animation: light ? false : { duration: 1100, easing: 'easeOutQuart' }, plugins: { legend: { labels: { color: ink, boxWidth: 12, font: { size: light ? 13 : 12 } } }, tooltip: { callbacks: { label: c => `${c.dataset.label || c.label}: ${E.fmt(c.parsed.y ?? c.parsed.x)}` } } }, scales: { x: { ticks: { color: ink }, grid: { color: grid } }, y: { ticks: { color: ink, callback: money }, grid: { color: grid } } } };
   if (kind === 'sales') return { type: 'bar', data: { labels: R.monthly.map(m => m.label.slice(0, 3)), datasets: [
-    { label: 'Income', data: R.monthly.map(m => m.income), backgroundColor: light ? '#2f7d6d' : '#7fe0c3', borderRadius: 6, order: 2 },
-    { label: 'Expenses', data: R.monthly.map(m => m.expense), backgroundColor: light ? '#c0506b' : '#ff8fa3', borderRadius: 6, order: 2 },
-    { label: 'Net', type: 'line', data: R.monthly.map(m => m.net), borderColor: light ? '#5b4a75' : '#f6eff8', backgroundColor: light ? '#5b4a75' : '#f6eff8', tension: .35, pointRadius: 3, order: 1 }] }, options: base };
-  if (kind === 'top') { const t = R.topExp.slice(0, 5); return { type: 'bar', data: { labels: t.map(x => x.name.replace(/^\d+\s/, '')), datasets: [{ label: 'Total', data: t.map(x => x.total), backgroundColor: light ? ['#c0506b', '#5b4a75', '#2f7d6d', '#c48a2c', '#4a6fb5'] : PAL, borderRadius: 8 }] }, options: { ...base, indexAxis: 'y', plugins: { ...base.plugins, legend: { display: false } }, scales: { x: { ticks: { color: ink, callback: money }, grid: { color: grid } }, y: { ticks: { color: ink }, grid: { display: false } } } } }; }
-  if (kind === 'bank') return { type: 'line', data: { labels: R.months.map(m => E.mlabel(m).slice(0, 3)), datasets: R.banks.slice(0, 6).map((b, i) => ({ label: b.name, data: b.series, borderColor: light ? ['#c0506b', '#5b4a75', '#2f7d6d', '#c48a2c', '#4a6fb5', '#888'][i] : PAL[i], backgroundColor: 'transparent', tension: .3, pointRadius: 2.5, borderDash: b.isCard ? [6, 4] : [] })) }, options: base };
-  if (kind === 'area') { const by = {}; R.observations.forEach(o => { by[o.area] = by[o.area] || { High: 0, Medium: 0, Low: 0 }; by[o.area][o.severity]++; }); const ar = R.areaOrder.filter(a => by[a]);
-    return { type: 'bar', data: { labels: ar, datasets: ['High', 'Medium', 'Low'].map((s, i) => ({ label: s, data: ar.map(a => by[a][s]), backgroundColor: ['#ff6b81', '#ffc876', '#8fb8ff'][i], borderRadius: 4 })) }, options: { ...base, plugins: { ...base.plugins, tooltip: {} }, scales: { x: { stacked: true, ticks: { color: ink }, grid: { display: false } }, y: { stacked: true, ticks: { color: ink, precision: 0 }, grid: { color: grid } } } } }; }
+    { label: 'Income', data: R.monthly.map(m => m.income), backgroundColor: light ? '#2F7D6D' : '#7fe0c3', borderRadius: 5, order: 2 },
+    { label: 'Expenses', data: R.monthly.map(m => m.expense), backgroundColor: light ? '#C2456B' : '#ff8fa3', borderRadius: 5, order: 2 },
+    { label: 'Net', type: 'line', data: R.monthly.map(m => m.net), borderColor: light ? '#3B2A4F' : '#f6eff8', backgroundColor: light ? '#3B2A4F' : '#f6eff8', tension: .35, pointRadius: 3, order: 1 }] }, options: base };
+  if (kind === 'top') { const t = R.topExp.slice(0, 5); return { type: 'bar', data: { labels: t.map(x => strip(x.name)), datasets: [{ label: 'Total', data: t.map(x => x.total), backgroundColor: light ? PRINT : PAL, borderRadius: 6 }] }, options: { ...base, indexAxis: 'y', plugins: { ...base.plugins, legend: { display: false } }, scales: { x: { ticks: { color: ink, callback: money }, grid: { color: grid } }, y: { ticks: { color: ink }, grid: { display: false } } } } }; }
+  if (kind === 'bank') return { type: 'line', data: { labels: R.months.map(m => E.mlabel(m).slice(0, 3)), datasets: R.banks.slice(0, 6).map((b, i) => ({ label: strip(b.name), data: b.series, borderColor: (light ? PRINT : PAL)[i], backgroundColor: 'transparent', tension: .3, pointRadius: 2.5, borderDash: b.isCard ? [6, 4] : [] })) }, options: base };
+  const by = {}; R.observations.forEach(o => { by[o.area] = by[o.area] || { High: 0, Medium: 0, Low: 0 }; by[o.area][o.severity]++; }); const ar = R.areaOrder.filter(a => by[a]);
+  return { type: 'bar', data: { labels: ar.map(a => a.replace(' & ', ' & ').replace('Accounts ', 'A/')), datasets: ['High', 'Medium', 'Low'].map((s, i) => ({ label: s, data: ar.map(a => by[a][s]), backgroundColor: light ? ['#C0392B', '#D4A017', '#4A6FB5'][i] : ['#ff6b81', '#ffc876', '#8fb8ff'][i], borderRadius: 3 })) }, options: { ...base, plugins: { ...base.plugins, tooltip: {} }, scales: { x: { stacked: true, ticks: { color: ink, font: { size: 11 } }, grid: { display: false } }, y: { stacked: true, ticks: { color: ink, precision: 0 }, grid: { color: grid } } } } };
 }
-function drawCharts() {
-  Chart.defaults.font.family = 'Inter';
-  [['sales', 'cSales'], ['top', 'cTop'], ['bank', 'cBank'], ['area', 'cArea']].forEach(([k, id]) => { if (st.charts[k]) st.charts[k].destroy(); st.charts[k] = new Chart($(id), chartCfg(k, st.R)); });
-}
+function drawCharts() { [['sales', 'cSales'], ['top', 'cTop'], ['bank', 'cBank'], ['area', 'cArea']].forEach(([k, id]) => { if (st.charts[k]) st.charts[k].destroy(); st.charts[k] = new Chart($(id), chartCfg(k, st.R)); }); }
+
 function renderFilters() {
   const areas = st.R.areaOrder.filter(a => st.R.observations.some(o => o.area === a));
-  const chip = (g, v) => `<button class="chip ${st.filter[g] === v ? 'on' : ''}" data-g="${g}" data-v="${esc(v)}">${esc(v)}</button>`;
-  $('filters').innerHTML = ['All', 'High', 'Medium', 'Low'].map(v => chip('sev', v)).join('') + '<span style="width:12px"></span>' + ['All', ...areas].map(v => chip('area', v)).join('') + `<input id="q" placeholder="Search observations" value="${esc(st.filter.q)}">`;
+  $('filters').innerHTML = ['All', 'High', 'Medium', 'Low'].map(v => `<button class="chip ${st.filter.sev === v ? 'on' : ''}" data-v="${v}">${v}</button>`).join('') +
+    `<select id="fArea" aria-label="Area"><option value="All">All areas</option>${areas.map(a => `<option ${st.filter.area === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select><input id="q" placeholder="Search" value="${esc(st.filter.q)}">`;
+  $('fArea').addEventListener('change', e => { st.filter.area = e.target.value; renderObs(); });
   $('q').addEventListener('input', e => { st.filter.q = e.target.value; renderObs(); });
 }
-$('filters').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; st.filter[b.dataset.g] = b.dataset.v; renderFilters(); renderObs(); });
+$('filters').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; st.filter.sev = b.dataset.v; renderFilters(); renderObs(); });
 const isNum = v => /^-?\$[\d,]+\.\d\d$/.test(String(v));
 const tbl = ev => ev && ev.rows.length ? `<div class="tbl"><table><thead><tr>${ev.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${ev.rows.map(r => `<tr>${r.map(v => `<td class="${isNum(v) ? 'num' : ''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${ev.caption ? `<div class="cap">${esc(ev.caption)}</div>` : ''}` : '';
 function renderObs() {
-  const f = st.filter, q = f.q.toLowerCase();
+  const f = st.filter, q = f.q.toLowerCase(), num = {};
+  st.R.observations.filter(o => o.include).forEach((o, i) => num[o.id] = i + 1);
   const list = st.R.observations.filter(o => (f.sev === 'All' || o.severity === f.sev) && (f.area === 'All' || o.area === f.area) && (!q || (o.title + o.description + o.account).toLowerCase().includes(q)));
-  let html = '', cur = null, n = 0;
-  const numMap = {}; st.R.observations.filter(o => o.include).forEach((o, i) => numMap[o.id] = i + 1);
-  for (const o of list) {
-    if (o.area !== cur) { cur = o.area; html += `<h3 class="areaH">${esc(cur)} <span>${list.filter(x => x.area === cur).length} observation${list.filter(x => x.area === cur).length > 1 ? 's' : ''}</span></h3>`; }
+  $('obList').innerHTML = list.map((o, i) => {
     const fld = (k, l) => `<div class="fld"><label>${l}</label><div class="ed" contenteditable="true" data-id="${o.id}" data-k="${k}">${esc(o[k])}</div></div>`;
-    html += `<article class="ob ${o.severity} ${o.include ? '' : 'off'}" data-id="${o.id}" style="animation:fade .4s ease ${Math.min(n++, 12) * 40}ms both">
-      <div class="obh" role="button" tabindex="0" aria-expanded="false"><span class="n">${numMap[o.id] || '–'}</span><span class="t"><b>${esc(o.title)}</b><small>${esc(o.account)}</small></span><span class="pill ${o.severity}">${o.severity}</span><span class="ar">›</span></div>
-      <div class="obb">
-        ${fld('title', 'Title')}${fld('description', 'Observation')}
+    return `<article class="ob ${o.severity} ${o.include ? '' : 'off'}" style="animation-delay:${Math.min(i, 10) * 30}ms">
+      <div class="obh" role="button" tabindex="0" aria-expanded="false"><span class="n">${num[o.id] || '–'}</span><span class="t"><b>${esc(o.title)}</b><small>${esc(o.area)} · ${esc(o.account)}</small></span><span class="pill ${o.severity}">${o.severity}</span><span class="ar">›</span></div>
+      <div class="obb">${fld('description', 'What we noticed')}
         <div class="fld"><label>Evidence from the General Ledger</label>${tbl(o.evidence)}${tbl(o.evidence2)}</div>
-        ${fld('impact', 'Likely impact')}${fld('recommendation', 'Recommended next step')}${fld('request', 'Request to client')}
-        <div class="ctl"><label class="chk" style="margin:0"><input type="checkbox" data-inc="${o.id}" ${o.include ? 'checked' : ''}> Include in report</label>
-        <select data-sev="${o.id}" aria-label="Severity">${['High', 'Medium', 'Low'].map(s => `<option ${s === o.severity ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
-      </div></article>`;
-  }
-  $('obList').innerHTML = html || '<p class="note">No observations match these filters.</p>';
+        ${fld('impact', 'Impact')}${fld('recommendation', 'Next step')}${fld('request', 'Request to client')}
+        <div class="ctl"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-inc="${o.id}" ${o.include ? 'checked' : ''}> Include in report</label>
+        <select data-sev="${o.id}" aria-label="Priority">${['High', 'Medium', 'Low'].map(s => `<option ${s === o.severity ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div></article>`;
+  }).join('') || '<p class="modeNote">No observations match these filters.</p>';
 }
 const obById = id => st.R.observations.find(o => o.id === id);
-$('obList').addEventListener('click', e => { const h = e.target.closest('.obh'); if (!h) return; const a = h.parentElement; a.classList.toggle('open'); h.setAttribute('aria-expanded', a.classList.contains('open')); });
+$('obList').addEventListener('click', e => { const h = e.target.closest('.obh'); if (!h) return; h.parentElement.classList.toggle('open'); h.setAttribute('aria-expanded', h.parentElement.classList.contains('open')); });
 $('obList').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('obh')) { e.preventDefault(); e.target.click(); } });
-$('obList').addEventListener('input', e => { const d = e.target.dataset; if (d.k) { obById(d.id)[d.k] = e.target.innerText.trim(); if (d.k === 'title') e.target.closest('.ob').querySelector('.t b').textContent = e.target.innerText; } });
-$('obList').addEventListener('change', e => {
-  const d = e.target.dataset;
-  if (d.inc) { obById(d.inc).include = e.target.checked; e.target.closest('.ob').classList.toggle('off', !e.target.checked); $('reqs').value = compileReqs(); }
-  if (d.sev) { const o = obById(d.sev); o.severity = e.target.value; const art = e.target.closest('.ob'); art.className = `ob ${o.severity} open`; art.querySelector('.pill').className = 'pill ' + o.severity; art.querySelector('.pill').textContent = o.severity; }
-});
+$('obList').addEventListener('input', e => { const d = e.target.dataset; if (d.k) obById(d.id)[d.k] = e.target.innerText.trim(); });
+$('obList').addEventListener('change', e => { const d = e.target.dataset;
+  if (d.inc) { obById(d.inc).include = e.target.checked; renderObs(); $('reqs').value = compileReqs(); }
+  if (d.sev) { obById(d.sev).severity = e.target.value; renderObs(); } });
 
-/* ---------- ChatGPT ---------- */
-const SOP = `You are a senior bookkeeping reviewer at GATP Solutions, an accounting firm, writing an observation report for a NEW bookkeeping client.
-Rules (from the firm's SOP):
-- Polite, professional and constructive. Describe issues as observations and opportunities to improve, never as mistakes or criticism.
-- Each observation keeps: the account name, a clear description, the likely impact on the financials, a recommended correction or next step, and (where relevant) a polite request for documents or access ("Kindly share...", "Could you please...").
-- Use ONLY the facts, figures, dates and payees supplied. Never invent numbers, transactions or documents. Keep every dollar amount exactly as given.
-- Be specific and detailed, citing amounts, months and payees from the evidence.
-- You may adjust severity (High / Medium / Low) when the evidence clearly justifies it, and you may make titles clearer.
-- Begin with a short executive summary (2-4 short paragraphs) of the key findings.
-- End with a de-duplicated list of documents or clarifications needed from the client.
-Return ONLY JSON in this shape:
-{"executive_summary":"...","quick_view":{"sales":"...","top":"...","bank":"..."},"observations":[{"id":"o1","title":"...","severity":"High|Medium|Low","description":"...","impact":"...","recommendation":"...","request":"..."}],"client_requests":["..."]}
-Include every observation id you receive, in the same order.`;
-$('aiBtn').addEventListener('click', async () => {
-  const key = $('key').value.trim(), url = $('endpoint').value.trim() || '/api/chat', direct = /api\.openai\.com/.test(url);
-  if (!key && direct) { $('aiStatus').textContent = 'Please enter your OpenAI API key first.'; $('key').focus(); return; }
-  const R = st.R, inc = R.observations.filter(o => o.include);
-  const payload = {
-    client: $('client').value, firm: 'GATP Solutions', period: period(R),
-    financials: { total_income: R.totIncome, total_expenses: R.totExpense, net: R.net, monthly: R.monthly.map(m => ({ month: m.label, income: m.income, expenses: m.expense })), top_expenses: R.topExp.slice(0, 5), bank_and_card_month_end: R.banks.map(b => ({ account: b.name, closing: b.end, credit_card: b.isCard })) },
-    draft_quick_view: st.quick,
-    observations: inc.map(o => ({ id: o.id, area: o.area, account: o.account, severity: o.severity, check: o.check, title: o.title, description: o.description, impact: o.impact, recommendation: o.recommendation, request: o.request, evidence_columns: o.evidence.columns, evidence_rows: o.evidence.rows.slice(0, 8), evidence_total_rows: o.evidence.rows.length }))
-  };
-  $('aiBtn').disabled = true; $('aiBar').className = 'bar busy'; $('aiStatus').textContent = `Sending ${inc.length} observations to ChatGPT… this usually takes 20–60 seconds`;
-  try {
-    const res = await fetch(url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, direct && key ? { Authorization: 'Bearer ' + key } : {}, !direct && $('pass').value ? { 'x-app-password': $('pass').value } : {}),
-      body: JSON.stringify({ model: $('model').value.trim() || (direct ? 'gpt-4o-mini' : undefined), temperature: 0.3, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: SOP }, { role: 'user', content: JSON.stringify(payload) }] }) });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + res.status));
-    const out = JSON.parse(j.choices[0].message.content);
-    (out.observations || []).forEach(a => { const o = obById(a.id); if (!o) return; ['title', 'description', 'impact', 'recommendation', 'request'].forEach(k => { if (typeof a[k] === 'string') o[k] = a[k]; }); if (/^(High|Medium|Low)$/.test(a.severity)) o.severity = a.severity; });
-    if (out.executive_summary) $('exec').value = out.executive_summary;
-    if (out.quick_view) Object.assign(st.quick, Object.fromEntries(Object.entries(out.quick_view).filter(([, v]) => typeof v === 'string' && v)));
-    if (Array.isArray(out.client_requests) && out.client_requests.length) $('reqs').value = out.client_requests.join('\n');
-    $('tSales').textContent = st.quick.sales; $('tTop').textContent = st.quick.top; $('tBank').textContent = st.quick.bank;
-    renderFilters(); renderObs();
-    $('aiStatus').textContent = `Done. ${(out.observations || []).length} observations rewritten${j.usage ? ` · ${j.usage.total_tokens.toLocaleString()} tokens` : ''}. Review the text below, then export.`;
-    $('aiBar').className = 'bar'; $('aiBar').firstElementChild.style.width = '100%';
-  } catch (e) { $('aiStatus').textContent = 'ChatGPT request failed: ' + e.message; $('aiBar').className = 'bar'; }
-  $('aiBtn').disabled = false;
-});
-
-/* ---------- export ---------- */
+/* ---------- Word report ---------- */
 function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
 const safe = s => (s || 'Client').replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
-function chartPNG(kind, w = 1000, h = 460) {
+function chartPNG(kind, w = 1100, h = 480) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; c.style.cssText = `width:${w}px;height:${h}px`;
   const cfg = chartCfg(kind, st.R, true); cfg.options.devicePixelRatio = 1;
   cfg.plugins = [{ id: 'bg', beforeDraw: ch => { const x = ch.ctx; x.save(); x.fillStyle = '#fff'; x.fillRect(0, 0, ch.width, ch.height); x.restore(); } }];
@@ -921,66 +935,119 @@ function chartPNG(kind, w = 1000, h = 460) {
   const b = atob(url.split(',')[1]); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u;
 }
 $('docBtn').addEventListener('click', async () => {
-  try {
-    $('expMsg').textContent = 'Building Word report…';
-    const D = window.docx, R = st.R, client = $('client').value || R.meta.company || 'Client';
-    const { Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, ImageRun, ShadingType, AlignmentType, BorderStyle, Footer, PageNumber } = D;
-    const P = (t, o = {}) => new Paragraph({ spacing: { after: 120 }, ...o, children: [new TextRun({ text: t, ...(o.run || {}) })] });
-    const label = (l, t, it) => t ? new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: l + ' ', bold: true }), new TextRun({ text: t, italics: !!it })] }) : null;
-    const multi = t => String(t || '').split(/\n+/).filter(Boolean).map(x => P(x.replace(/^•\s*/, ''), x.startsWith('•') ? { bullet: { level: 0 } } : {}));
-    const bd = { style: BorderStyle.SINGLE, size: 4, color: 'D9D9D9' };
-    const table = ev => { if (!ev || !ev.rows.length) return []; const rows = ev.rows.slice(0, 30);
-      const cell = (v, h) => new TableCell({ borders: { top: bd, bottom: bd, left: bd, right: bd }, shading: h ? { type: ShadingType.CLEAR, color: 'auto', fill: 'EFE7F3' } : undefined, margins: { top: 40, bottom: 40, left: 70, right: 70 }, children: [new Paragraph({ alignment: !h && isNum(v) ? AlignmentType.RIGHT : AlignmentType.LEFT, children: [new TextRun({ text: String(v ?? ''), size: 15, bold: h })] })] });
-      return [new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [new TableRow({ tableHeader: true, children: ev.columns.map(c => cell(c, true)) }), ...rows.map(r => new TableRow({ children: r.map(v => cell(v)) }))] }),
-        P(ev.caption || (ev.rows.length > 30 ? `Showing 30 of ${ev.rows.length} rows; full list in the evidence workbook.` : ''), { run: { size: 16, italics: true, color: '777777' } })]; };
-    const img = (k, h = 300) => new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ data: chartPNG(k), transformation: { width: 620, height: h } })] });
-    const sevColor = { High: 'C0392B', Medium: 'B9770E', Low: '2E5C9A' };
-    const kids = [
-      new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun('Observation')] }),
-      P(`${client} – Review of Books (${period(R)})`, { run: { size: 26, color: '5B4A75' } }),
-      new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('Executive summary')] }), ...multi($('exec').value),
-      new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('Quick View')] }),
-      new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun('Sales to profit')] }), img('sales'), P(st.quick.sales),
-      new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun('Top 5 expenses')] }), img('top', 260), P(st.quick.top),
-      new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun('Bank & Credit card')] }), img('bank'), P(st.quick.bank),
-      new Paragraph({ heading: HeadingLevel.HEADING_1, pageBreakBefore: true, children: [new TextRun('Observations')] }),
-    ];
-    let cur = null, n = 0;
-    for (const o of R.observations.filter(o => o.include)) {
-      if (o.area !== cur) { cur = o.area; kids.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(cur)] })); }
-      n++;
-      kids.push(new Paragraph({ spacing: { before: 200, after: 80 }, keepNext: true, children: [new TextRun({ text: `${n}. ${o.title}`, bold: true, size: 23 }), new TextRun({ text: `   ${o.severity} priority`, bold: true, size: 18, color: sevColor[o.severity] })] }));
-      kids.push(P('Account: ' + o.account, { run: { size: 18, color: '777777' } }));
-      kids.push(...multi(o.description), ...table(o.evidence), ...table(o.evidence2));
-      [label('Impact:', o.impact), label('Recommended next step:', o.recommendation), label('Request:', o.request, true)].forEach(p => p && kids.push(p));
-    }
-    const reqs = $('reqs').value.split('\n').map(s => s.trim()).filter(Boolean);
-    if (reqs.length) { kids.push(new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('Documents & clarifications needed')] })); reqs.forEach(r => kids.push(P(r, { numbering: { reference: 'req', level: 0 } }))); }
-    kids.push(P(`Prepared by GATP Solutions.`, { spacing: { before: 300 }, run: { color: '777777' } }));
-    const doc = new D.Document({
-      creator: 'GATP Solutions', title: 'Observation – ' + client,
-      styles: { default: { document: { run: { font: 'Calibri', size: 21 } } }, paragraphStyles: [
-        { id: 'Title', name: 'Title', basedOn: 'Normal', run: { size: 52, bold: true, color: '3B2A4F', font: 'Calibri Light' }, paragraph: { spacing: { after: 80 } } },
-        { id: 'Heading1', name: 'Heading 1', basedOn: 'Normal', next: 'Normal', run: { size: 30, bold: true, color: '5B4A75' }, paragraph: { spacing: { before: 320, after: 140 } } },
-        { id: 'Heading2', name: 'Heading 2', basedOn: 'Normal', next: 'Normal', run: { size: 25, bold: true, color: 'B04A6A' }, paragraph: { spacing: { before: 240, after: 100 } } }] },
-      numbering: { config: [{ reference: 'req', levels: [{ level: 0, format: D.LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 500, hanging: 300 } } } }] }] },
-      sections: [{ properties: { page: { margin: { top: 1000, bottom: 1000, left: 1100, right: 1100 } } },
-        footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: client + ' · Observations · Page ', size: 16, color: '888888' }), new TextRun({ children: [PageNumber.CURRENT], size: 16, color: '888888' })] })] }) },
-        children: kids }] });
-    save(await D.Packer.toBlob(doc), `${safe(client)} Observations ${R.from} to ${R.to}.docx`);
-    $('expMsg').textContent = `Word report downloaded · ${n} observations`;
-  } catch (e) { console.error(e); $('expMsg').textContent = 'Export failed: ' + e.message; }
+  const btn = $('docBtn'); btn.disabled = true; btn.textContent = 'Building…';
+  try { const n = await buildDoc(); btn.textContent = `Downloaded · ${n} observations`; setTimeout(() => btn.textContent = 'Download report', 2500); }
+  catch (e) { console.error(e); btn.textContent = 'Download report'; $('banner').classList.remove('hidden'); $('banner').textContent = 'Export failed: ' + e.message; }
+  btn.disabled = false;
 });
+async function buildDoc() {
+  const D = window.docx, R = st.R, cl = client();
+  const { Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ImageRun, ShadingType, AlignmentType, BorderStyle, Footer, PageNumber, VerticalAlign, HeadingLevel } = D;
+  const W = 10080; // usable width in twips
+  const C = { plum: '3B2A4F', rose: 'C2456B', ink: '222222', mute: '6B6B6B', soft: 'F6F1F8', line: 'E3DBE8' };
+  const SEV = { High: { c: 'B42318', f: 'FDE4E1' }, Medium: { c: '9A6700', f: 'FFF3D6' }, Low: { c: '2E5C9A', f: 'E4EDFB' } };
+  const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }, NB = { top: none, bottom: none, left: none, right: none };
+  const thin = { style: BorderStyle.SINGLE, size: 4, color: C.line }, TB = { top: thin, bottom: thin, left: thin, right: thin };
+  const run = (t, o = {}) => new TextRun({ text: String(t ?? ''), font: 'Calibri', ...o });
+  const para = (t, o = {}, r = {}) => new Paragraph({ spacing: { after: 100, line: 276 }, ...o, children: Array.isArray(t) ? t : [run(t, r)] });
+  const cell = (children, o = {}) => new TableCell({ borders: o.borders || TB, width: o.w ? { size: o.w, type: WidthType.DXA } : undefined, shading: o.fill ? { type: ShadingType.CLEAR, color: 'auto', fill: o.fill } : undefined, verticalAlign: o.va || VerticalAlign.CENTER, columnSpan: o.span, margins: { top: o.pad ?? 80, bottom: o.pad ?? 80, left: 140, right: 140 }, children: Array.isArray(children) ? children : [children] });
+  const table = (rows, widths) => new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: widths, rows });
+  const gap = (h = 120) => new Paragraph({ spacing: { after: h }, children: [] });
+  const band = (title, sub) => table([new TableRow({ children: [cell([para(title, { spacing: { after: sub ? 40 : 0 } }, { bold: true, size: 30, color: 'FFFFFF' }), ...(sub ? [para(sub, { spacing: { after: 0 } }, { size: 19, color: 'E9DDF0' })] : [])], { fill: C.plum, borders: NB, pad: 140 })] })], [W]);
+  const sub = t => new Paragraph({ spacing: { before: 200, after: 100 }, keepNext: true, border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: C.rose, space: 4 } }, children: [run(t, { bold: true, size: 25, color: C.plum })] });
+  const multi = t => String(t || '').split(/\n+/).filter(s => s.trim()).map(x => x.trim().startsWith('•') ? para(x.replace(/^•\s*/, ''), { bullet: { level: 0 } }) : para(x));
+  const evTable = ev => { if (!ev || !ev.rows.length) return [];
+    if (ev.columns.length === 2 && /month end/i.test(ev.columns[0]) && ev.rows.length <= 13) { // monthly balances: lay out across the page
+      const n = ev.rows.length + 1, w = Math.floor(W / n), widths = Array(n).fill(w);
+      const c = (v, h, first) => cell(para(v, { spacing: { after: 0 }, alignment: first ? AlignmentType.LEFT : AlignmentType.RIGHT }, { size: 14, bold: h || first, color: h ? 'FFFFFF' : (/^-\$/.test(v) ? 'B42318' : C.ink) }), { fill: h ? '5B4A75' : undefined, pad: 40 });
+      return [table([new TableRow({ children: [c('Month end', true, true), ...ev.rows.map(r => c(String(r[0]).slice(0, 3), true))] }), new TableRow({ children: [c('Balance ($)', false, true), ...ev.rows.map(r => c(String(r[1]).replace(/\.\d\d$/, '')))] })], widths), gap(100)];
+    }
+    const rows = ev.rows.slice(0, 25), n = ev.columns.length;
+    const w = Math.floor(W / n), widths = ev.columns.map(() => w);
+    const c = (v, h, i) => cell(para(v, { spacing: { after: 0 }, alignment: !h && isNum(v) ? AlignmentType.RIGHT : AlignmentType.LEFT }, { size: 15, bold: h, color: h ? 'FFFFFF' : (/^-\$/.test(v) ? 'B42318' : C.ink) }), { fill: h ? '5B4A75' : (i % 2 ? 'FAF7FB' : undefined), pad: 40 });
+    return [table([new TableRow({ tableHeader: true, children: ev.columns.map(x => c(x, true)) }), ...rows.map((r, i) => new TableRow({ cantSplit: true, children: r.map(v => c(v, false, i)) }))], widths),
+      para(ev.caption || (ev.rows.length > 25 ? `Showing 25 of ${ev.rows.length} rows. The full list is in the evidence workbook.` : ''), { spacing: { after: 120 } }, { size: 15, italics: true, color: C.mute })]; };
+  const img = (k, h = 290) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 60 }, children: [new ImageRun({ data: chartPNG(k), transformation: { width: 640, height: h } })] });
+  const inc = R.observations.filter(o => o.include), cnt = s => inc.filter(o => o.severity === s).length;
+  const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const kids = [];
+
+  // Cover band + scorecard
+  kids.push(table([new TableRow({ children: [cell([
+    para('OBSERVATION REPORT', { spacing: { after: 60 } }, { size: 18, bold: true, color: 'FF9FB4', characterSpacing: 40 }),
+    para(cl, { spacing: { after: 60 } }, { size: 44, bold: true, color: 'FFFFFF' }),
+    para(`Review of books · ${period(R)}`, { spacing: { after: 160 } }, { size: 22, color: 'E9DDF0' }),
+    para(`Prepared by ${FIRM} · ${today}`, { spacing: { after: 0 } }, { size: 18, color: 'C9B8D6' })], { fill: C.plum, borders: NB, pad: 360 })] })], [W]));
+  kids.push(gap(200));
+  const kpi = (l, v, color) => cell([para(l, { spacing: { after: 40 } }, { size: 17, color: C.mute }), para(v, { spacing: { after: 0 } }, { size: 30, bold: true, color: color || C.ink })], { fill: C.soft, borders: NB, pad: 160, w: W / 4 });
+  kids.push(table([new TableRow({ children: [kpi('Total income', E.fmt(R.totIncome)), kpi('Total expenses', E.fmt(R.totExpense)), kpi(`Net ${R.net < 0 ? 'loss' : 'profit'}`, E.fmt(R.net), R.net < 0 ? C.rose : '2F7D6D'), kpi('Observations', String(inc.length))] })], [W / 4, W / 4, W / 4, W / 4]));
+  kids.push(gap(100));
+  const sevCell = s => cell([para([run(String(cnt(s)), { bold: true, size: 32, color: SEV[s].c }), run(`   ${s} priority`, { size: 20, color: SEV[s].c, bold: true })], { spacing: { after: 0 }, alignment: AlignmentType.CENTER })], { fill: SEV[s].f, borders: NB, pad: 120, w: W / 3 });
+  kids.push(table([new TableRow({ children: ['High', 'Medium', 'Low'].map(sevCell) })], [W / 3, W / 3, W / 3]));
+  kids.push(gap(200));
+  kids.push(sub('Executive summary'), ...multi($('exec').value));
+
+  // Index
+  kids.push(sub('Observations at a glance'));
+  const iw = [600, 2300, 4980, 2200];
+  const ih = t => cell(para(t, { spacing: { after: 0 } }, { bold: true, size: 17, color: 'FFFFFF' }), { fill: '5B4A75', pad: 60 });
+  kids.push(table([new TableRow({ tableHeader: true, children: ['#', 'Area', 'Observation and next step', 'Priority'].map(ih) }),
+    ...inc.map((o, i) => new TableRow({ cantSplit: true, children: [
+      cell(para(String(i + 1), { spacing: { after: 0 }, alignment: AlignmentType.CENTER }, { bold: true, size: 18 }), { pad: 60 }),
+      cell(para(o.area, { spacing: { after: 0 } }, { size: 17, color: C.mute }), { pad: 60 }),
+      cell([para(o.title, { spacing: { after: 20 } }, { size: 18, bold: true }), para(o.short || '', { spacing: { after: 0 } }, { size: 16, color: C.mute })], { pad: 60 }),
+      cell(para(o.severity, { spacing: { after: 0 }, alignment: AlignmentType.CENTER }, { bold: true, size: 17, color: SEV[o.severity].c }), { fill: SEV[o.severity].f, pad: 60 })] }))], iw));
+
+  // Quick view
+  kids.push(new Paragraph({ pageBreakBefore: true, children: [] }), band('Quick view', 'How the business looks as per the current books'), gap(160));
+  kids.push(sub('Sales to profit'), img('sales'), para(st.quick.sales));
+  kids.push(sub('Top 5 expenses'), img('top', 250), para(st.quick.top));
+  kids.push(sub('Bank & credit card balances'), img('bank'), para(st.quick.bank));
+
+  // Detailed observations
+  kids.push(new Paragraph({ pageBreakBefore: true, children: [] }), band('Detailed observations', 'Grouped by area, with supporting entries from the General Ledger'));
+  let cur = null;
+  inc.forEach((o, i) => {
+    if (o.area !== cur) { cur = o.area; kids.push(sub(cur)); }
+    kids.push(gap(60), table([new TableRow({ cantSplit: true, children: [
+      cell(para(String(i + 1), { spacing: { after: 0 }, alignment: AlignmentType.CENTER }, { bold: true, size: 30, color: 'FFFFFF' }), { fill: SEV[o.severity].c, borders: NB, w: 700 }),
+      cell([para(o.title, { spacing: { after: 30 }, keepNext: true }, { bold: true, size: 23, color: C.plum }), para(`${o.account}   ·   ${o.severity} priority`, { spacing: { after: 0 } }, { size: 16, color: SEV[o.severity].c, bold: true })], { fill: SEV[o.severity].f, borders: NB, w: W - 700 })] })], [700, W - 700]));
+    kids.push(gap(40), ...multi(o.description));
+    if (o.evidence && o.evidence.rows.length) kids.push(para('Supporting entries', { keepNext: true, spacing: { after: 60 } }, { bold: true, size: 17, color: C.mute }));
+    kids.push(...evTable(o.evidence), ...evTable(o.evidence2));
+    const row = (l, t, fill) => t ? new TableRow({ cantSplit: true, children: [cell(para(l, { spacing: { after: 0 } }, { bold: true, size: 18, color: C.plum }), { fill, w: 1900, borders: NB }), cell(para(t, { spacing: { after: 0 } }, { size: 19 }), { fill: 'FFFFFF', w: W - 1900, borders: { top: none, right: none, left: none, bottom: thin } })] }) : null;
+    const rows = [row('Impact', o.impact, C.soft), row('Next step', o.recommendation, C.soft), row('What we need', o.request, 'FCE8EE')].filter(Boolean);
+    if (rows.length) kids.push(table(rows, [1900, W - 1900]));
+    kids.push(gap(160));
+  });
+
+  // Requests checklist
+  const reqs = $('reqs').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (reqs.length) {
+    kids.push(new Paragraph({ pageBreakBefore: true, children: [] }), band('Documents & clarifications needed', 'Statements or view-only access both work; tick each item as it is shared'), gap(160));
+    kids.push(table([new TableRow({ tableHeader: true, children: ['#', 'Item', 'Shared'].map(ih) }), ...reqs.map((r, i) => new TableRow({ cantSplit: true, children: [
+      cell(para(String(i + 1), { spacing: { after: 0 }, alignment: AlignmentType.CENTER }, { bold: true, size: 19 }), { pad: 90 }),
+      cell(para(r, { spacing: { after: 0 } }, { size: 19 }), { pad: 90 }),
+      cell(para('☐', { spacing: { after: 0 }, alignment: AlignmentType.CENTER }, { size: 26 }), { pad: 90 })] }))], [700, W - 1900, 1200]));
+  }
+  kids.push(gap(240), para(`Thank you for the opportunity to work with you. Please reach out to the ${FIRM} team with any questions about this report.`, {}, { italics: true, color: C.mute }));
+
+  const doc = new D.Document({ creator: FIRM, title: 'Observation report – ' + cl,
+    styles: { default: { document: { run: { font: 'Calibri', size: 20, color: C.ink } } } },
+    sections: [{ properties: { page: { margin: { top: 900, bottom: 900, left: 1080, right: 1080 } } },
+      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [run(`${cl} · Observation report · ${FIRM} · Page `, { size: 15, color: '999999' }), new TextRun({ children: [PageNumber.CURRENT], size: 15, color: '999999' })] })] }) },
+      children: kids }] });
+  save(await D.Packer.toBlob(doc), `${safe(cl)} Observation Report ${R.from} to ${R.to}.docx`);
+  return inc.length;
+}
 $('xlsBtn').addEventListener('click', () => {
   const R = st.R, wb = XLSX.utils.book_new(), inc = R.observations.filter(o => o.include);
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['#', 'Area', 'Account', 'Severity', 'Title', 'Observation', 'Impact', 'Next step', 'Request'], ...inc.map((o, i) => [i + 1, o.area, o.account, o.severity, o.title, o.description, o.impact, o.recommendation, o.request])]), 'Observations');
-  const ev = [['#', 'Title', 'Evidence table', 'Columns →']];
-  inc.forEach((o, i) => [o.evidence, o.evidence2].filter(Boolean).forEach(e => { ev.push([i + 1, o.title, e.caption || '', ...e.columns]); e.rows.forEach(r => ev.push([i + 1, '', '', ...r])); ev.push([]); }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['#', 'Area', 'Account', 'Priority', 'Observation', 'Details', 'Impact', 'Next step', 'Request'], ...inc.map((o, i) => [i + 1, o.area, o.account, o.severity, o.title, o.description, o.impact, o.recommendation, o.request])]), 'Observations');
+  const ev = [];
+  inc.forEach((o, i) => [o.evidence, o.evidence2].filter(Boolean).forEach(e => { ev.push([`#${i + 1} ${o.title}`]); ev.push(e.columns); e.rows.forEach(r => ev.push(r)); ev.push([]); }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ev), 'Evidence');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Account', 'Type', 'Area', 'Opening', 'Period activity', 'Closing', 'Transactions'], ...R.accounts.map(a => [a.name, a.cls, a.area, a.opening, a.total, a.end, a.count])]), 'Accounts');
-  const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
-  save(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${safe($('client').value)} Evidence ${R.from} to ${R.to}.xlsx`);
-  $('expMsg').textContent = 'Evidence workbook downloaded';
+  save(new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${safe(client())} Evidence ${R.from} to ${R.to}.xlsx`);
 });
 }
 </script>
