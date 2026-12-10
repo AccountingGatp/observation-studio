@@ -64,17 +64,27 @@ label{font-size:13px;color:var(--mute);display:block;margin-bottom:5px}
 </section>
 
 <style>
-.app{position:relative;z-index:1}
-.top{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(26,15,31,.8);border-bottom:1px solid var(--line)}
-.top .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px max(4vw,14px);flex-wrap:wrap}
-.seg{display:flex;padding:4px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid var(--line);margin-left:auto;position:relative}
-.seg button{position:relative;z-index:1;min-height:38px;padding:7px 16px;border:0;background:none;cursor:pointer;color:var(--mute);font-weight:600;border-radius:10px;display:flex;gap:7px;align-items:center;transition:color .25s}
+.app{position:relative;z-index:1;display:grid;grid-template-columns:256px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:14px;padding:18px 14px;background:rgba(18,9,22,.72);backdrop-filter:blur(14px);border-right:1px solid var(--line);overflow-y:auto}
+.side .btn.primary{width:100%}
+.seg{display:flex;padding:4px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid var(--line);position:relative}
+.seg button{position:relative;z-index:1;flex:1;justify-content:center;min-height:38px;padding:7px 8px;border:0;background:none;cursor:pointer;color:var(--mute);font-weight:600;border-radius:10px;display:flex;gap:6px;align-items:center;transition:color .25s;font-size:14px}
 .seg button.on{color:#1a0f1f}
 .seg i{position:absolute;top:4px;bottom:4px;left:4px;border-radius:10px;background:linear-gradient(135deg,#ff8fa3,#d66b9a);transition:transform .35s cubic-bezier(.4,1.3,.5,1),width .35s}
-.seg svg{width:16px;height:16px}
+.seg svg{width:15px;height:15px}
+.snav{display:grid;gap:2px}
+.snav button,.slist button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:10px;background:none;color:var(--mute);cursor:pointer;text-align:left;font-size:14px}
+.snav button:hover,.slist button:hover{background:var(--card);color:var(--ink)}
+.snav button.on,.slist button.on{background:rgba(255,143,163,.12);color:var(--ink)}
+.snav svg{width:18px;height:18px;flex:none}
+.slab{font-size:12px;color:var(--mute);padding:4px 10px 0;letter-spacing:.02em}
+.slist{display:grid;gap:2px;flex:1;align-content:start}
+.slist .av{width:26px;height:26px;border-radius:8px;font-size:11px;flex:none}
+.slist span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sfoot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:10px;font-size:12px;color:var(--mute)}
 .out{border:0;background:none;color:var(--mute);cursor:pointer;min-height:38px;padding:6px 8px;font-size:14px}
 .out:hover{color:var(--ink)}
-main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 48px}
+main{width:100%;max-width:1200px;margin:0 auto;padding:26px clamp(14px,3vw,40px) 48px}
 .banner{padding:10px 14px;border-radius:12px;background:rgba(255,200,118,.12);color:var(--med);font-size:14px;margin-bottom:12px}
 .crumb{font-size:14px;color:var(--mute);margin-bottom:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .crumb button{background:none;border:0;color:var(--rose);cursor:pointer;padding:4px 0;font-size:14px}
@@ -97,17 +107,22 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 48px}
 .fig{position:relative;height:220px;margin-top:8px}
 .fig canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
 @media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:640px){.seg{margin-left:0;width:100%}.seg button{flex:1;justify-content:center}}
+@media(max-width:900px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 14px}.side .seg{flex:1;min-width:220px}.side .btn.primary{width:auto}.slab,.slist,.snav{display:none}.sfoot{border:0;padding:0;margin-left:auto}}
 </style>
 <div class="app hidden" id="app">
-<header class="top"><div class="in">
+<aside class="side">
   <button class="logo" id="homeLogo" aria-label="Clients home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="20" height="24" rx="4" fill="#8f7aa8" opacity=".55"/><rect x="7" y="9" width="12" height="2" rx="1" fill="#f6eff8"/><rect x="7" y="14" width="9" height="2" rx="1" fill="#f6eff8"/><rect x="7" y="19" width="11" height="2" rx="1" fill="#f6eff8"/><circle cx="23" cy="21" r="6" fill="none" stroke="#ff8fa3" stroke-width="2.5"/><path d="M27.5 25.5 30 28" stroke="#ff8fa3" stroke-width="2.5" stroke-linecap="round"/></svg><span>Observation Studio<small>GATP Solutions</small></span></button>
   <div class="seg" role="tablist" aria-label="Report mode"><i id="segInk"></i>
     <button role="tab" data-mode="ai" class="on" aria-selected="true"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0l1.8 4.6L14.5 6l-4.7 1.6L8 12.2 6.2 7.6 1.5 6l4.7-1.4zM13 10l.8 2 2 .8-2 .7-.8 2-.7-2-2-.7 2-.8z"/></svg>Use AI</button>
     <button role="tab" data-mode="local" aria-selected="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M5 14h6M8 11v3"/></svg>Use local</button>
   </div>
-  <button class="out" id="logout">Sign out</button>
-</div></header>
+  <button class="btn primary" id="sbNew">+ New review</button>
+  <nav class="snav"><button id="navHome" data-go="home"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>All clients</button></nav>
+  <div class="slab">Clients</div>
+  <div class="slist" id="slist"></div>
+  <div class="sfoot"><span id="storeMini"></span><button class="out" id="logout">Sign out</button></div>
+</aside>
+<div>
 <main>
 <div class="banner hidden" id="storeNote"></div>
 
@@ -127,7 +142,7 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 48px}
 @media(max-width:640px){.hh input{width:100%}}
 </style>
 <section class="view" id="home">
-  <div class="hh"><h1>Clients</h1><input id="cq" placeholder="Search clients" aria-label="Search clients"><button class="btn primary" id="newClient">New client</button></div>
+  <div class="hh"><h1>Clients</h1><input id="cq" placeholder="Search clients" aria-label="Search clients"><button class="btn" id="newClient">Add client</button></div>
   <div class="kpis" id="pf"></div>
   <div class="cgrid" id="cgrid"></div>
 </section>
@@ -164,7 +179,7 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 48px}
 .sheet i{position:absolute;left:14px;right:14px;height:7px;border-radius:4px;background:rgba(246,239,248,.16)}
 .sheet .scan{position:absolute;left:0;right:0;height:28px;background:linear-gradient(180deg,transparent,rgba(255,143,163,.38),transparent);animation:scan 2.4s ease-in-out infinite}
 @keyframes scan{0%{top:-28px}100%{top:120px}}
-.drop strong{font:500 19px "Inter Tight",Inter,sans-serif}
+.drop strong{font:500 19px "Inter Tight",Inter,sans-serif;overflow-wrap:anywhere;max-width:100%}
 .drop small{color:var(--mute)}
 .steps{list-style:none;padding:0;margin:4px 0 0;text-align:left;width:min(340px,100%)}
 .steps li{padding:5px 0;color:var(--mute);display:flex;gap:10px;align-items:center}
@@ -172,18 +187,19 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 48px}
 .steps li.run{color:var(--ink)}.steps li.run::before{border-color:var(--rose);border-top-color:transparent;animation:spin .8s linear infinite}
 .steps li.done{color:var(--ink)}.steps li.done::before{background:var(--mint);border-color:var(--mint)}
 .err{color:var(--hi);font-size:14px}
+.nameBox{width:min(380px,100%);text-align:left;display:grid;gap:8px;cursor:default}.nameBox small{color:var(--mute);min-height:18px}
 @media(max-width:820px){.up{grid-template-columns:1fr}.drop{min-height:240px}}
 </style>
 <section class="view hidden" id="upView">
-  <div class="crumb"><button data-go="home">Clients</button><span>›</span><button data-go="client" id="upCrumb"></button><span>›</span><span>New review</span></div>
+  <div class="crumb"><button data-go="home">Clients</button><span>›</span><span id="upCrumbWrap"><button data-go="client" id="upCrumb"></button><span> › </span></span><span>New review</span></div>
   <div class="up">
     <div class="upl">
-      <h2>New review for <b id="upName"></b></h2>
+      <h2>New review <b id="upName"></b></h2>
       <p class="muted" id="modeNote" style="margin:0"></p>
       <ol>
         <li><span>1</span><div><b>Drop in the QuickBooks General Ledger</b> (.xlsx, .xls or .csv). Every account is checked: bank, cards, income, expenses, payroll, AR/AP, equity and suspense.</div></li>
         <li><span>2</span><div><b>Review the dashboard:</b> observations, vendor list, documents to request, and ask questions about the ledger.</div></li>
-        <li><span>3</span><div><b>Everything is saved under this client.</b> The ledger file itself is not stored, only the review.</div></li>
+        <li><span>3</span><div><b>The client name is read from the ledger.</b> Change it if needed; the review is saved under that client (a new client is created if it doesn't exist yet). The ledger file itself is not stored.</div></li>
       </ol>
     </div>
     <label class="drop" id="drop" for="file">
@@ -191,6 +207,12 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 48px}
       <strong id="dropTitle">Drop the General Ledger here</strong>
       <small id="dropSub">or click to choose a file</small>
       <span class="btn primary" id="chooseBtn" style="pointer-events:none">Choose file</span>
+      <div class="nameBox hidden" id="nameBox">
+        <label for="cliName" id="cliHint">Client name</label>
+        <input id="cliName" list="cliList" placeholder="Type the client name" autocomplete="off"><datalist id="cliList"></datalist>
+        <small id="cliMatch"></small>
+        <button class="btn primary" id="cliGo" type="button">Start review</button>
+      </div>
       <ul class="steps hidden" id="steps"></ul>
       <div class="err" id="err" role="alert"></div>
     </label>
@@ -270,7 +292,6 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 48px}
 @media(max-width:820px){.obb{padding-left:14px}.filters input{width:100%;margin-left:0}}
 </style>
   <div class="pane hidden" id="ob">
-    <div class="pbar"><span id="obProg"></span><div class="prog"><i id="obBar"></i></div></div>
     <div class="filters" id="filters"></div>
     <div id="obList"></div>
   </div>
@@ -281,16 +302,14 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 48px}
   </div>
 
 <style>
-.docs .dr{display:grid;grid-template-columns:44px minmax(0,1fr) 190px 44px;gap:8px;align-items:center;margin-bottom:6px}
-.docs .dr input[type=checkbox]{width:22px;min-height:22px;justify-self:center}
-.docs .dr.got input:not([type=checkbox]){color:var(--mute);text-decoration:line-through}
+.docs .dr{display:grid;grid-template-columns:34px minmax(0,1fr) 200px 44px;gap:8px;align-items:center;margin-bottom:6px}
+.docs .dr .no{color:var(--mute);text-align:center;font-size:14px}
 .x{border:0;background:none;color:var(--mute);cursor:pointer;min-height:40px;font-size:18px}
 .x:hover{color:var(--hi)}
-@media(max-width:640px){.docs .dr{grid-template-columns:36px minmax(0,1fr) 36px}.docs .dr .pp{grid-column:2}}
+@media(max-width:640px){.docs .dr{grid-template-columns:28px minmax(0,1fr) 36px}.docs .dr .pp{grid-column:2}}
 </style>
   <div class="pane hidden" id="dc">
-    <div class="pbar"><span id="dcProg"></span><div class="prog"><i id="dcBar"></i></div></div>
-    <p class="muted" style="margin:0 0 10px;font-size:14px">This list becomes the "Summary of documents &amp; access requested" table in the report. Tick items as the client shares them.</p>
+    <p class="muted" style="margin:0 0 10px;font-size:14px">This list becomes the "Summary of documents &amp; access requested" table at the end of the report. Edit, add or remove items as needed.</p>
     <div class="docs" id="docs"></div>
     <button class="btn" id="addDoc">Add item</button>
   </div>
@@ -319,6 +338,7 @@ main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 48px}
   </div>
 </section>
 </main>
+</div>
 </div>
 
 <style>
@@ -890,7 +910,7 @@ function localApi(a, b) {
 async function api(action, body = {}) {
   if (st.store === 'local') return localApi(action, body);
   const r = await fetch('/api/store', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-app-password': st.pass }, body: JSON.stringify({ action, ...body }) });
-  if (r.status === 501 || r.status === 404) { st.store = 'local'; $('storeNote').classList.remove('hidden'); $('storeNote').textContent = 'Clients and reviews are being saved in this browser only. Add Supabase storage on Vercel to share them with your team and across devices.'; return localApi(action, body); }
+  if (r.status === 501 || r.status === 404) { st.store = 'local'; $('storeNote').classList.remove('hidden'); $('storeNote').textContent = 'Clients and reviews are being saved in this browser only. Connect a Neon database in Vercel to share them with your team and across devices.'; return localApi(action, body); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'Storage error ' + r.status);
   return j;
@@ -926,7 +946,7 @@ document.querySelector('.seg').addEventListener('click', e => { const b = e.targ
 window.addEventListener('resize', () => { if (!$('app').classList.contains('hidden')) setMode(st.mode, true); });
 
 /* ---------- navigation ---------- */
-function show(v) { ['home', 'clientView', 'upView', 'dash'].forEach(id => $(id).classList.toggle('hidden', id !== v)); window.scrollTo({ top: 0 }); }
+function show(v) { ['home', 'clientView', 'upView', 'dash'].forEach(id => $(id).classList.toggle('hidden', id !== v)); window.scrollTo({ top: 0 }); if (typeof renderSidebar === 'function' && st.clients) renderSidebar(); }
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'home') loadHome(); else if (g.dataset.go === 'client' && st.client) openClient(st.client.id); });
 $('homeLogo').addEventListener('click', () => loadHome());
 
@@ -942,28 +962,34 @@ async function loadHome() {
 }
 function latestBy(cid) { return st.reports.filter(r => r.client_id === cid).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0]; }
 function renderHome() {
+  renderSidebar();
   const latest = st.clients.map(c => latestBy(c.id)).filter(Boolean);
-  const sum = k => latest.reduce((a, r) => a + ((r.summary || {})[k] || 0), 0);
-  const openObs = sum('open'), pend = sum('docs') - sum('received'), hi = sum('openHigh');
+  const last = st.reports[0];
   $('pf').innerHTML = `<div class="kpi"><span>Clients</span><b data-v="${st.clients.length}">0</b></div>
     <div class="kpi"><span>Reviews saved</span><b data-v="${st.reports.length}">0</b></div>
-    <div class="kpi"><span>Open observations</span><b data-v="${openObs}">0</b><div class="pills"><span class="pill High">${hi} high priority</span></div></div>
-    <div class="kpi"><span>Documents pending</span><b data-v="${pend}">0</b><div class="pills"><span class="pill ok">${sum('received')} received</span></div></div>`;
+    <div class="kpi"><span>Observations noted</span><b data-v="${latest.reduce((a, r) => a + ((r.summary || {}).obs || 0), 0)}">0</b><div class="pills"><span class="pill">latest review of each client</span></div></div>
+    <div class="kpi"><span>Last review</span><b style="font-size:20px">${last ? esc(fmtDate(last.updated_at || last.created_at)) : '–'}</b><div class="pills">${last ? `<span class="pill">${esc((st.clients.find(c => c.id === last.client_id) || {}).name || '')}</span>` : ''}</div></div>`;
   document.querySelectorAll('#pf b[data-v]').forEach(b => countUp(b, +b.dataset.v));
   const q = $('cq').value.toLowerCase();
   const list = st.clients.filter(c => !q || (c.name + ' ' + (c.notes || '')).toLowerCase().includes(q));
-  if (!st.clients.length) { $('cgrid').innerHTML = `<div class="empty" style="grid-column:1/-1"><h3>No clients yet</h3>Create your first client, then upload a General Ledger to start a review.<div style="margin-top:14px"><button class="btn primary" onclick="document.getElementById('newClient').click()">New client</button></div></div>`; return; }
+  if (!st.clients.length) { $('cgrid').innerHTML = `<div class="empty" style="grid-column:1/-1"><h3>No clients yet</h3>Start a review: upload a General Ledger and the client is created from the name in the file.<div style="margin-top:14px"><button class="btn primary" onclick="document.getElementById('sbNew').click()">+ New review</button></div></div>`; return; }
   $('cgrid').innerHTML = list.map((c, i) => {
-    const rs = st.reports.filter(r => r.client_id === c.id), l = rs[0] && latestBy(c.id), s = (l && l.summary) || {};
-    const res = s.obs ? Math.round((s.obs - s.open) / s.obs * 100) : 0, got = s.docs ? Math.round(s.received / s.docs * 100) : 0;
+    const rs = st.reports.filter(r => r.client_id === c.id), l = latestBy(c.id), s = (l && l.summary) || {};
     return `<button class="cc" data-cid="${esc(c.id)}" style="animation-delay:${Math.min(i, 12) * 40}ms">
-      <div style="display:flex;gap:12px;align-items:center"><span class="av" style="background:${COLORS[i % COLORS.length]}">${esc(initials(c.name))}</span><div><h3>${esc(c.name)}</h3><div class="meta">${esc(c.notes || '')}</div></div></div>
-      <div class="meta">${rs.length} review${rs.length === 1 ? '' : 's'}${l ? ' · latest ' + esc(l.title || '') : ''}</div>
-      ${l ? `<div class="meta">Observations resolved ${res}%<div class="prog"><i data-w="${res}"></i></div></div><div class="meta">Documents received ${got}%<div class="prog"><i data-w="${got}"></i></div></div>` : '<div class="meta">No reviews yet</div>'}
+      <div style="display:flex;gap:12px;align-items:center"><span class="av" style="background:${COLORS[colorIdx(c)]}">${esc(initials(c.name))}</span><div><h3>${esc(c.name)}</h3><div class="meta">${esc(c.notes || '')}</div></div></div>
+      <div class="meta">${rs.length} review${rs.length === 1 ? '' : 's'}${l ? ' · latest ' + esc((l.title || '').replace('Review ', '')) : ''}</div>
+      ${l ? `<div class="pills"><span class="pill">${s.obs || 0} observations</span><span class="pill High">${s.high || 0} high</span><span class="pill">${s.vendors || 0} vendors</span></div>` : '<div class="meta">No reviews yet</div>'}
       <div class="row"><span>${l ? 'Net ' + (s.net < 0 ? 'loss ' : 'profit ') + E.fmt(Math.abs(s.net || 0)) : ''}</span><span>Open ›</span></div></button>`;
   }).join('') || '<p class="muted">No clients match this search.</p>';
-  requestAnimationFrame(() => document.querySelectorAll('#cgrid .prog i').forEach(i => i.style.width = i.dataset.w + '%'));
 }
+const colorIdx = c => [...c.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COLORS.length;
+function renderSidebar() {
+  const cur = st.client && st.client.id;
+  $('navHome').classList.toggle('on', !cur && !$('home').classList.contains('hidden'));
+  $('slist').innerHTML = st.clients.map(c => `<button data-cid="${esc(c.id)}" class="${c.id === cur ? 'on' : ''}"><span class="av" style="background:${COLORS[colorIdx(c)]};color:#1a0f1f;display:grid;place-items:center;font-weight:600">${esc(initials(c.name))}</span><span class="nm">${esc(c.name)}</span></button>`).join('') || '<span class="muted" style="font-size:13px;padding:6px 10px">No clients yet</span>';
+  $('storeMini').textContent = st.store === 'local' ? 'Saved in this browser' : 'Saved to database';
+}
+$('slist').addEventListener('click', e => { const c = e.target.closest('[data-cid]'); if (c) openClient(c.dataset.cid); });
 $('cq').addEventListener('input', renderHome);
 $('cgrid').addEventListener('click', e => { const c = e.target.closest('[data-cid]'); if (c) openClient(c.dataset.cid); });
 $('newClient').addEventListener('click', () => { $('cName').value = ''; $('cNotes').value = ''; $('dlg').showModal(); $('cName').focus(); });
@@ -981,21 +1007,20 @@ async function openClient(cid) {
   st.report = null; show('clientView');
   $('cvCrumb').textContent = st.client.name; $('cvTitle').textContent = st.client.name; $('cvNotes').textContent = st.client.notes || '';
   const rs = st.reports.filter(r => r.client_id === cid).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  renderSidebar();
   $('rlist').innerHTML = rs.length ? rs.map((r, i) => { const s = r.summary || {};
-    const res = s.obs ? Math.round((s.obs - s.open) / s.obs * 100) : 0, got = s.docs ? Math.round(s.received / s.docs * 100) : 0;
-    return `<div class="rc" style="animation-delay:${i * 40}ms"><div><h3>${esc(r.title || 'Review')}</h3><small>${esc(r.file_name || '')} · saved ${esc(fmtDate(r.updated_at || r.created_at))} · <span class="pill ${r.mode === 'ai' ? 'ai' : 'ok'}">${r.mode === 'ai' ? 'ChatGPT' : 'Local'}</span></small></div>
+    return `<div class="rc" style="animation-delay:${i * 40}ms"><div><h3>${esc(r.title || 'Review')}</h3><small>${esc(r.file_name || '')}</small><small>Saved ${esc(fmtDate(r.updated_at || r.created_at))} · <span class="pill ${r.mode === 'ai' ? 'ai' : 'ok'}">${r.mode === 'ai' ? 'ChatGPT' : 'Local'}</span></small></div>
       <div class="k">Net ${s.net < 0 ? 'loss' : 'profit'}<b>${E.fmt(Math.abs(s.net || 0))}</b></div>
-      <div class="k">Observations<b>${s.open || 0} open of ${s.obs || 0}</b><div class="prog"><i data-w="${res}"></i></div></div>
-      <div class="k">Documents<b>${s.received || 0} of ${s.docs || 0} received</b><div class="prog"><i data-w="${got}"></i></div></div>
+      <div class="k">Observations<b>${s.obs || 0} <span class="pill High">${s.high || 0} high</span></b></div>
+      <div class="k">Vendors<b>${s.vendors || 0}</b></div>
       <div class="acts"><button class="btn primary" data-open="${esc(r.id)}">Open</button><button class="btn ghost" data-del="${esc(r.id)}" aria-label="Delete review">✕</button></div></div>`; }).join('')
     : `<div class="empty"><h3>No reviews yet</h3>Upload this client's General Ledger to create the first review.<div style="margin-top:14px"><button class="btn primary" onclick="document.getElementById('newReview').click()">New review</button></div></div>`;
-  requestAnimationFrame(() => document.querySelectorAll('#rlist .prog i').forEach(i => i.style.width = i.dataset.w + '%'));
   // trend across reviews
   const tr = [...rs].reverse(); $('trendBox').classList.toggle('hidden', tr.length < 2);
   if (st.charts.trend) st.charts.trend.destroy();
   if (tr.length >= 2) st.charts.trend = new Chart($('cTrend'), { type: 'line', data: { labels: tr.map(r => r.title.replace('Review ', '')), datasets: [
     { label: 'Net income', data: tr.map(r => (r.summary || {}).net || 0), borderColor: '#7fe0c3', backgroundColor: '#7fe0c3', yAxisID: 'y', tension: .3 },
-    { label: 'Open observations', data: tr.map(r => (r.summary || {}).open || 0), borderColor: '#ff8fa3', backgroundColor: '#ff8fa3', yAxisID: 'y1', tension: .3 }] },
+    { label: 'Observations', data: tr.map(r => (r.summary || {}).obs || 0), borderColor: '#ff8fa3', backgroundColor: '#ff8fa3', yAxisID: 'y1', tension: .3 }] },
     options: { maintainAspectRatio: false, plugins: { legend: { labels: { color: '#d9cce2' } } }, scales: { x: { ticks: { color: '#d9cce2' }, grid: { display: false } }, y: { ticks: { color: '#d9cce2', callback: v => '$' + Math.round(v / 1000) + 'k' }, grid: { color: 'rgba(255,255,255,.07)' } }, y1: { position: 'right', ticks: { color: '#d9cce2', precision: 0 }, grid: { display: false } } } } });
 }
 $('rlist').addEventListener('click', async e => {
@@ -1007,10 +1032,14 @@ $('delClient').addEventListener('click', async () => {
   if (!confirm(`Delete ${st.client.name} with all its reviews and chats? This cannot be undone.`)) return;
   await api('deleteClient', { id: st.client.id }); st.clients = st.clients.filter(c => c.id !== st.client.id); st.reports = st.reports.filter(r => r.client_id !== st.client.id); loadHome();
 });
-$('newReview').addEventListener('click', () => {
-  show('upView'); $('upCrumb').textContent = st.client.name; $('upName').textContent = st.client.name; setMode(st.mode, true);
+function startReview(fromClient) {
+  st.upClient = fromClient ? st.client : null; if (!fromClient) st.client = null;
+  show('upView'); renderSidebar(); $('upCrumbWrap').classList.toggle('hidden', !fromClient); if (fromClient) $('upCrumb').textContent = st.client.name;
+  $('upName').textContent = fromClient ? 'for ' + st.client.name : ''; $('nameBox').classList.add('hidden'); setMode(st.mode, true);
   $('steps').classList.add('hidden'); $('chooseBtn').classList.remove('hidden'); $('dropTitle').textContent = 'Drop the General Ledger here'; $('dropSub').textContent = 'or click to choose a file'; $('err').textContent = '';
-});
+}
+$('newReview').addEventListener('click', () => startReview(true));
+$('sbNew').addEventListener('click', () => startReview(false));
 
 /* ---------- upload ---------- */
 const drop = $('drop');
@@ -1019,7 +1048,7 @@ const drop = $('drop');
 drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) load(f); });
 $('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) load(f); e.target.value = ''; });
 function setSteps(list, i) { $('steps').innerHTML = list.map((s, j) => `<li class="${j < i ? 'done' : j === i ? 'run' : ''}">${esc(s)}</li>`).join(''); }
-const STEPS = () => ['Reading workbook', 'Mapping accounts', 'Running review checks', ...(st.mode === 'ai' ? ['ChatGPT is writing the report'] : ['Writing the report']), 'Saving under this client'];
+const STEPS = () => ['Setting up the client', 'Mapping accounts', 'Running review checks', ...(st.mode === 'ai' ? ['ChatGPT is writing the report'] : ['Writing the report']), 'Saving under this client'];
 async function readLedger(file) {
   const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
   let best = null;
@@ -1032,23 +1061,43 @@ function fillPeriods(gl) {
   $('from').innerHTML = opt; $('to').innerHTML = opt;
   return all;
 }
+const findClient = n => st.clients.find(c => c.name.trim().toLowerCase() === n.trim().toLowerCase());
 async function load(file) {
-  $('err').textContent = ''; $('steps').classList.remove('hidden'); $('chooseBtn').classList.add('hidden');
+  $('err').textContent = ''; $('chooseBtn').classList.add('hidden'); $('steps').classList.add('hidden');
   $('dropTitle').textContent = file.name; $('dropSub').textContent = (file.size / 1024).toFixed(0) + ' KB';
+  try {
+    const gl = await readLedger(file);
+    st.pendingFile = { gl, file };
+    const fromSheet = (gl.meta.company || '').trim();
+    $('cliList').innerHTML = st.clients.map(c => `<option value="${esc(c.name)}">`).join('');
+    $('cliName').value = st.upClient ? st.upClient.name : fromSheet;
+    $('cliHint').textContent = st.upClient ? 'Client' : fromSheet ? 'Client name (read from the ledger, change it if needed)' : 'Client name (not found in the ledger, please type it)';
+    $('nameBox').classList.remove('hidden'); updMatch(); $('cliName').focus();
+  } catch (e) { console.error(e); $('err').textContent = e.message || String(e); $('chooseBtn').classList.remove('hidden'); }
+}
+function updMatch() { const n = $('cliName').value.trim(), c = n && findClient(n); $('cliMatch').textContent = !n ? '' : c ? `Will be saved under the existing client "${c.name}".` : 'A new client will be created with this name.'; $('cliGo').disabled = !n; }
+$('cliName').addEventListener('input', updMatch);
+$('cliName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('cliGo').click(); } });
+$('nameBox').addEventListener('click', e => e.preventDefault(), true);
+$('cliGo').addEventListener('click', async e => {
+  const name = $('cliName').value.trim(); if (!name || !st.pendingFile) return;
+  const { gl, file } = st.pendingFile; $('nameBox').classList.add('hidden'); $('steps').classList.remove('hidden');
   const S = STEPS();
   try {
-    setSteps(S, 0); await wait(200);
-    const gl = await readLedger(file);
-    setSteps(S, 1); await wait(200);
+    setSteps(S, 0); await wait(150);
+    let c = findClient(name);
+    if (!c) { c = await api('saveClient', { client: { id: uid(), name, notes: '' } }); st.clients.push(c); st.clients.sort((a, b) => a.name.localeCompare(b.name)); }
+    st.client = c; renderSidebar();
+    setSteps(S, 1); await wait(150);
     st.gl = gl; st.fileKey = file.name + file.size + file.lastModified;
     const all = fillPeriods(gl); $('from').value = all[0];
     const maxD = gl.txns.reduce((a, t) => t.date > a ? t.date : a, new Date(0));
     $('to').value = maxD.getDate() < 28 && all.length > 1 ? all[all.length - 2] : all[all.length - 1];
-    st.report = { id: uid(), client_id: st.client.id, file_name: file.name, created_at: new Date().toISOString() }; st.glFor = st.report.id; st.chat = [];
-    setSteps(S, 2); await wait(200);
+    st.report = { id: uid(), client_id: c.id, file_name: file.name, created_at: new Date().toISOString() }; st.glFor = st.report.id; st.chat = [];
+    setSteps(S, 2); await wait(150);
     await generate(S);
-  } catch (e) { console.error(e); $('err').textContent = e.message || String(e); $('chooseBtn').classList.remove('hidden'); }
-}
+  } catch (err) { console.error(err); $('err').textContent = err.message || String(err); $('chooseBtn').classList.remove('hidden'); $('steps').classList.add('hidden'); }
+});
 ['from', 'to'].forEach(id => $(id).addEventListener('change', () => { if ($('from').value > $('to').value) $('to').value = $('from').value; generate(); }));
 
 /* ---------- generate the review (local text, then ChatGPT rewrite in AI mode) ---------- */
@@ -1059,7 +1108,7 @@ async function generate(S) {
   const fromUpload = !!S; S = S || STEPS();
   try {
     st.R = E.analyze(st.gl, { from: $('from').value, to: $('to').value });
-    prepare(st.R); st.R.observations.forEach(o => o.status = 'Open');
+    prepare(st.R);
     st.quick = localQuick(st.R); st.reqs = reqsFromObs();
     st.written = 'local'; $('banner').classList.add('hidden');
     const key = st.fileKey + '|' + st.R.from + '|' + st.R.to;
@@ -1080,7 +1129,7 @@ async function generate(S) {
 /* ---------- save / open a review ---------- */
 function summary() {
   const o = st.R.observations.filter(x => x.include);
-  return { income: st.R.totIncome, expense: st.R.totExpense, net: st.R.net, obs: o.length, open: o.filter(x => x.status !== 'Resolved').length, openHigh: o.filter(x => x.status !== 'Resolved' && x.severity === 'High').length, docs: st.reqs.length, received: st.reqs.filter(r => r.received).length, tx: st.R.txCount };
+  return { income: st.R.totIncome, expense: st.R.totExpense, net: st.R.net, obs: o.length, high: o.filter(x => x.severity === 'High').length, vendors: (st.R.vendors || []).length, docs: st.reqs.length, tx: st.R.txCount };
 }
 function compactR() {
   const { accounts, ...R } = st.R;
@@ -1191,7 +1240,7 @@ function applyAI(res) {
   for (const o of st.R.observations) { const a = res.obs[o.id]; if (!a) continue; ['title', 'description', 'impact', 'recommendation', 'request'].forEach(k => { if (typeof a[k] === 'string') o[k] = a[k].trim(); }); if (/^(High|Medium|Low)$/.test(a.severity)) o.severity = a.severity; }
   const sum = res.sum || {};
   if (sum.quick_view) for (const k of ['sales', 'top', 'bank']) if (typeof sum.quick_view[k] === 'string' && sum.quick_view[k]) st.quick[k] = sum.quick_view[k];
-  if (Array.isArray(sum.client_requests) && sum.client_requests.length) st.reqs = sum.client_requests.map(r => typeof r === 'string' ? { doc: r.split('|')[0].trim(), period: (r.split('|')[1] || '').trim(), received: false } : { doc: String(r.document || ''), period: String(r.period || ''), received: false }).filter(r => r.doc);
+  if (Array.isArray(sum.client_requests) && sum.client_requests.length) st.reqs = sum.client_requests.map(r => typeof r === 'string' ? { doc: r.split('|')[0].trim(), period: (r.split('|')[1] || '').trim() } : { doc: String(r.document || ''), period: String(r.period || '') }).filter(r => r.doc);
 }
 
 
@@ -1199,7 +1248,7 @@ function applyAI(res) {
 /* ---------- render the review ---------- */
 function reqsFromObs() {
   const seen = new Set(), out = [];
-  for (const o of st.R.observations.filter(o => o.include)) for (const r of (o.reqs || [])) { if (seen.has(r.doc)) continue; seen.add(r.doc); out.push({ doc: r.doc, period: r.period, received: false }); }
+  for (const o of st.R.observations.filter(o => o.include)) for (const r of (o.reqs || [])) { if (seen.has(r.doc)) continue; seen.add(r.doc); out.push({ doc: r.doc, period: r.period }); }
   return out;
 }
 function renderAll() {
@@ -1241,10 +1290,8 @@ function drawCharts() { [['sales', 'cSales'], ['top', 'cTop'], ['bank', 'cBank']
 function renderFilters() {
   const areas = st.R.areaOrder.filter(a => st.R.observations.some(o => o.area === a));
   $('filters').innerHTML = ['All', 'High', 'Medium', 'Low'].map(v => `<button class="chip ${st.filter.sev === v ? 'on' : ''}" data-v="${v}">${v}</button>`).join('') +
-    `<select id="fStatus" aria-label="Status">${['All', 'Open', 'Resolved'].map(s => `<option ${st.filter.status === s ? 'selected' : ''} value="${s}">${s === 'All' ? 'Open & resolved' : s}</option>`).join('')}</select>` +
     `<select id="fArea" aria-label="Area"><option value="All">All areas</option>${areas.map(a => `<option ${st.filter.area === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select><input id="q" placeholder="Search" value="${esc(st.filter.q)}">`;
   $('fArea').addEventListener('change', e => { st.filter.area = e.target.value; renderObs(); });
-  $('fStatus').addEventListener('change', e => { st.filter.status = e.target.value; renderObs(); });
   $('q').addEventListener('input', e => { st.filter.q = e.target.value; renderObs(); });
 }
 $('filters').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; st.filter.sev = b.dataset.v; renderFilters(); renderObs(); });
@@ -1253,20 +1300,17 @@ const tbl = ev => ev && ev.rows.length ? `<div class="tbl"><table><thead><tr>${e
 function renderObs() {
   const f = st.filter, q = f.q.toLowerCase(), num = {}, inc = st.R.observations.filter(o => o.include);
   inc.forEach((o, i) => num[o.id] = i + 1);
-  const res = inc.filter(o => o.status === 'Resolved').length;
-  $('obProg').textContent = `${res} of ${inc.length} resolved`; $('obBar').style.width = (inc.length ? res / inc.length * 100 : 0) + '%';
-  $('tObs').textContent = `(${inc.length - res} open)`;
-  const list = st.R.observations.filter(o => (f.sev === 'All' || o.severity === f.sev) && (f.area === 'All' || o.area === f.area) && (f.status === 'All' || (o.status || 'Open') === f.status) && (!q || (o.title + o.description + o.account + o.label).toLowerCase().includes(q)));
+  $('tObs').textContent = `(${inc.length})`;
+  const list = st.R.observations.filter(o => (f.sev === 'All' || o.severity === f.sev) && (f.area === 'All' || o.area === f.area) && (!q || (o.title + o.description + o.account + o.label).toLowerCase().includes(q)));
   $('obList').innerHTML = list.map((o, i) => {
     const fld = (k, l) => `<div class="fld"><label>${l}</label><div class="ed" contenteditable="true" data-id="${o.id}" data-k="${k}">${esc(o[k])}</div></div>`;
-    return `<article class="ob ${o.severity} ${o.include ? '' : 'off'} ${o.status === 'Resolved' ? 'done' : ''}" style="animation-delay:${Math.min(i, 10) * 30}ms">
-      <div class="obh" role="button" tabindex="0" aria-expanded="false"><span class="n">${num[o.id] || '–'}</span><span class="t"><b>${esc(o.title)}</b><small>${esc(o.area)} · ${esc(o.label || o.account)}</small></span>${o.status === 'Resolved' ? '<span class="pill ok">Resolved</span>' : ''}<span class="pill ${o.severity}">${o.severity}</span><span class="ar">›</span></div>
+    return `<article class="ob ${o.severity} ${o.include ? '' : 'off'}" style="animation-delay:${Math.min(i, 10) * 30}ms">
+      <div class="obh" role="button" tabindex="0" aria-expanded="false"><span class="n">${num[o.id] || '–'}</span><span class="t"><b>${esc(o.title)}</b><small>${esc(o.area)} · ${esc(o.label || o.account)}</small></span><span class="pill ${o.severity}">${o.severity}</span><span class="ar">›</span></div>
       <div class="obb">${fld('description', 'Observation (printed in the report)')}
         <div class="fld"><label>Evidence from the General Ledger</label>${tbl(o.evidence)}${tbl(o.evidence2)}</div>
         ${fld('request', 'Request to client')}${fld('recommendation', 'Next step (dashboard only)')}
         <div class="ctl"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-inc="${o.id}" ${o.include ? 'checked' : ''}> Include in report</label>
-        <select data-sev="${o.id}" aria-label="Priority">${['High', 'Medium', 'Low'].map(s => `<option ${s === o.severity ? 'selected' : ''}>${s}</option>`).join('')}</select>
-        <select data-st="${o.id}" aria-label="Status">${['Open', 'Resolved'].map(s => `<option ${s === (o.status || 'Open') ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div></article>`;
+        <select data-sev="${o.id}" aria-label="Priority">${['High', 'Medium', 'Low'].map(s => `<option ${s === o.severity ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div></article>`;
   }).join('') || '<p class="muted">No observations match these filters.</p>';
 }
 const obById = id => st.R.observations.find(o => o.id === id);
@@ -1276,7 +1320,6 @@ $('obList').addEventListener('input', e => { const d = e.target.dataset; if (d.k
 $('obList').addEventListener('change', e => { const d = e.target.dataset;
   if (d.inc) { obById(d.inc).include = e.target.checked; renderObs(); }
   if (d.sev) { obById(d.sev).severity = e.target.value; renderObs(); }
-  if (d.st) { obById(d.st).status = e.target.value; renderObs(); }
   dirty(); });
 
 /* ---------- vendors ---------- */
@@ -1309,15 +1352,12 @@ $('venBtn').addEventListener('click', () => {
 
 /* ---------- documents tracker ---------- */
 function renderDocs() {
-  const got = st.reqs.filter(r => r.received).length;
-  $('dcProg').textContent = `${got} of ${st.reqs.length} received`; $('dcBar').style.width = (st.reqs.length ? got / st.reqs.length * 100 : 0) + '%';
-  $('tDoc').textContent = `(${got}/${st.reqs.length})`;
-  $('docs').innerHTML = st.reqs.map((r, i) => `<div class="dr ${r.received ? 'got' : ''}"><input type="checkbox" data-i="${i}" data-f="received" ${r.received ? 'checked' : ''} aria-label="Received"><input value="${esc(r.doc)}" data-i="${i}" data-f="doc" aria-label="Document"><input class="pp" value="${esc(r.period)}" data-i="${i}" data-f="period" aria-label="Period"><button class="x" data-rm="${i}" aria-label="Remove">✕</button></div>`).join('') || '<p class="muted">No documents requested yet.</p>';
+  $('tDoc').textContent = `(${st.reqs.length})`;
+  $('docs').innerHTML = st.reqs.map((r, i) => `<div class="dr"><span class="no">${i + 1}</span><input value="${esc(r.doc)}" data-i="${i}" data-f="doc" aria-label="Document"><input class="pp" value="${esc(r.period)}" data-i="${i}" data-f="period" aria-label="Period"><button class="x" data-rm="${i}" aria-label="Remove">✕</button></div>`).join('') || '<p class="muted">No documents requested yet.</p>';
 }
 $('docs').addEventListener('input', e => { const d = e.target.dataset; if (d.f && d.f !== 'received') { st.reqs[+d.i][d.f] = e.target.value; dirty(); } });
-$('docs').addEventListener('change', e => { const d = e.target.dataset; if (d.f === 'received') { st.reqs[+d.i].received = e.target.checked; renderDocs(); dirty(); } });
 $('docs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { st.reqs.splice(+b.dataset.rm, 1); renderDocs(); dirty(); } });
-$('addDoc').addEventListener('click', () => { st.reqs.push({ doc: '', period: '', received: false }); renderDocs(); $('docs').lastElementChild.querySelector('[data-f=doc]').focus(); });
+$('addDoc').addEventListener('click', () => { st.reqs.push({ doc: '', period: '' }); renderDocs(); $('docs').lastElementChild.querySelector('[data-f=doc]').focus(); });
 
 /* ---------- Ask the ledger (chat) ---------- */
 const md = t => { const lines = esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split('\n'); let h = '', ul = false;
@@ -1326,7 +1366,7 @@ const md = t => { const lines = esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').sp
 function renderChat() {
   $('msgs').innerHTML = st.chat.length ? st.chat.map(m => `<div class="msg ${m.role === 'user' ? 'user' : 'assistant'}">${m.role === 'user' ? esc(m.content) : md(m.content)}</div>`).join('') : `<div class="msg assistant">Hi! Ask me anything about ${esc(client())}'s ledger: vendors, accounts, months, specific transactions or the observations. The conversation is saved with this review.</div>`;
   const V = (st.R.vendors || []).slice().sort((a, b) => b.total - a.total);
-  const qs = ['What are the top 5 vendors by total spend?', V[0] ? `Show all payments to ${V[0].name}` : null, 'Which months had a net loss?', 'Summarise the high-priority observations in plain English', 'Which documents are still pending?'].filter(Boolean);
+  const qs = ['What are the top 5 vendors by total spend?', V[0] ? `Show all payments to ${V[0].name}` : null, 'Which months had a net loss?', 'Summarise the high-priority observations in plain English', 'Which documents are we requesting?'].filter(Boolean);
   $('sugg').innerHTML = qs.map(q => `<button type="button">${esc(q)}</button>`).join('');
   const m = $('msgs'); m.scrollTop = m.scrollHeight;
 }
@@ -1347,8 +1387,8 @@ function facts() {
     monthly: R.monthly.map(m => [m.label, m.income, m.expense, m.net]),
     accounts: R.accounts.map(a => [a.name, a.cls, a.opening, a.total, a.end, a.count]),
     top_vendors: (R.vendors || []).slice().sort((a, b) => b.total - a.total).slice(0, 40).map(v => [v.name, v.total, v.count, v.accounts.map(a => a.name).join('; ')]),
-    observations: R.observations.filter(o => o.include).map((o, i) => [i + 1, o.area, o.label, o.title, o.severity, o.status || 'Open']),
-    documents: st.reqs.map(r => [r.doc, r.period, r.received ? 'received' : 'pending']), ledger_loaded: !!st.gl };
+    observations: R.observations.filter(o => o.include).map((o, i) => [i + 1, o.area, o.label, o.title, o.severity]),
+    documents: st.reqs.map(r => [r.doc, r.period]), ledger_loaded: !!st.gl };
 }
 function runQuery(q) {
   const lo = s => String(s || '').toLowerCase();

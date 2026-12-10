@@ -5,7 +5,7 @@ A client workspace for General Ledger reviews:
 - **Clients** – create clients; each keeps its reviews, findings, documents tracker, vendor list and chat history.
 - **Reviews** – upload a QuickBooks General Ledger (.xlsx / .xls / .csv), choose **Use AI** (ChatGPT writes the observations) or **Use local** (built-in templates), then download the Word report in the GATP Observation format and the Vendor List (.xlsx).
 - **Ask the ledger** – chat about the uploaded ledger. Only small lookup results go to ChatGPT, never the file.
-- **Trackers** – mark observations Open/Resolved and documents Received; progress shows on the client and home pages.
+- **Client name** – read from the ledger automatically when you upload; change it or type it if the ledger has none. The review is saved under that client (created if new).
 
 ## Storage (Neon Postgres)
 
